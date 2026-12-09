@@ -15,12 +15,8 @@ export const MediaStimulusRenderer: React.FC<MediaStimulusRendererProps> = ({
   className = '',
   hideInPrint = false,
 }) => {
-  const { mediaType, mediaUrl, embedCode, mediaCaption } = soal;
-
-  // If no media is defined, don't render anything
-  if (!mediaType || mediaType === 'none' || (!mediaUrl && !embedCode)) {
-    return null;
-  }
+  const { mediaUrl, embedCode, mediaCaption } = soal;
+  const mediaTypeAsli = soal.mediaType;
 
   // Detect YouTube URL
   const getYouTubeEmbedUrl = (url: string) => {
@@ -33,6 +29,14 @@ export const MediaStimulusRenderer: React.FC<MediaStimulusRendererProps> = ({
   };
 
   const isYouTube = mediaUrl ? getYouTubeEmbedUrl(mediaUrl) : null;
+
+  // Tautan YouTube yang tipenya terlanjur "gambar" diperlakukan sebagai video
+  const mediaType = mediaTypeAsli === 'image' && isYouTube && !embedCode ? 'video' : mediaTypeAsli;
+
+  // If no media is defined, don't render anything
+  if (!mediaType || mediaType === 'none' || (!mediaUrl && !embedCode)) {
+    return null;
+  }
 
   return (
     <div className={`my-2 text-center break-inside-avoid ${hideInPrint ? 'print:hidden' : ''} ${className}`}>

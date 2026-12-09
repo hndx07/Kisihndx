@@ -73,7 +73,7 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
       </div>
 
       {/* Official Lampiran Document (Matches Page 13) */}
-      <div className="bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
+      <div className="print-landscape bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
         {/* 1. Official School Header (KOP RESMI) */}
         <KopDokumenResmi identitas={identitas} className="mb-1.5 print:mb-1" />
 

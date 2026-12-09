@@ -83,8 +83,8 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
     return (
       <div 
         key={soal.no} 
-        className={`bg-white border-2 border-slate-900 rounded-lg p-4 sm:p-5 shadow-xs text-xs font-sans text-slate-900 max-w-4xl mx-auto print:p-2 print:border-none print:shadow-none ${
-          isBatch ? 'break-after-page mb-8' : ''
+        className={`bg-white border-2 border-slate-900 rounded-lg p-4 sm:p-5 shadow-xs text-xs font-sans text-slate-900 max-w-4xl mx-auto print:max-w-none print:mx-0 print:p-2 print:rounded-none print:border print:border-black print:shadow-none print:break-inside-avoid ${
+          isBatch ? 'break-after-page mb-8 print:mb-0' : ''
         }`}
       >
         {/* 1. Official School Header (KOP RESMI) */}
@@ -148,9 +148,9 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
         </div>
 
         {/* Two-Column Official Card Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-12 border-b-2 border-slate-900">
+        <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 border-b-2 border-slate-900">
           {/* Left Column (5 cols) */}
-          <div className="md:col-span-5 border-b md:border-b-0 md:border-r-2 border-slate-900 p-3 space-y-3 bg-slate-50/50">
+          <div className="md:col-span-5 print:col-span-5 border-b md:border-b-0 print:border-b-0 md:border-r-2 print:border-r-2 border-slate-900 p-3 space-y-3 bg-slate-50/50">
             <div>
               <span className="font-bold text-slate-800 block text-[11px]">Elemen:</span>
               <p className="mt-0.5 text-blue-900 font-semibold text-xs">{master.elemen}</p>
@@ -158,7 +158,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
 
             <div>
               <span className="font-bold text-slate-800 block text-[11px]">Capaian Pembelajaran (CP / ATP):</span>
-              <p className="mt-1 text-[11px] text-slate-700 leading-relaxed max-h-40 overflow-y-auto pr-1">
+              <p className="mt-1 text-[11px] text-slate-700 leading-relaxed max-h-40 overflow-y-auto pr-1 print:max-h-none print:overflow-visible">
                 {master.capaianPembelajaran}
               </p>
             </div>
@@ -191,7 +191,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
           </div>
 
           {/* Right Column (7 cols) */}
-          <div className="md:col-span-7 p-3 space-y-3">
+          <div className="md:col-span-7 print:col-span-7 p-3 space-y-3">
             <div className="flex items-center justify-between text-[11px] pb-2 border-b border-slate-200">
               <span className="text-slate-600 font-medium">Buku Sumber: <strong className="text-slate-800">{identitas.bukuSumber}</strong></span>
               <div className="flex items-center gap-2">
@@ -218,28 +218,25 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
               <div className="space-y-1.5">
                 <span className="font-bold text-slate-800 text-[11px] block">Pilihan Jawaban (A - E):</span>
                 <div className="space-y-1">
-                  <div className={`p-2 rounded flex items-start gap-2 ${soal.kunci.toUpperCase().trim() === 'A' ? 'bg-amber-100 border border-amber-300 font-bold' : 'bg-[#E0F2FE]'}`}>
-                    <span className="font-bold text-slate-700 w-5">a.</span>
-                    <span className="flex-1 text-slate-900">{soal.pilihanA}</span>
-                  </div>
-                  <div className={`p-2 rounded flex items-start gap-2 ${soal.kunci.toUpperCase().trim() === 'B' ? 'bg-amber-100 border border-amber-300 font-bold' : 'bg-[#E0F2FE]'}`}>
-                    <span className="font-bold text-slate-700 w-5">b.</span>
-                    <span className="flex-1 text-slate-900">{soal.pilihanB}</span>
-                  </div>
-                  <div className={`p-2 rounded flex items-start gap-2 ${soal.kunci.toUpperCase().trim() === 'C' ? 'bg-amber-100 border border-amber-300 font-bold' : 'bg-[#E0F2FE]'}`}>
-                    <span className="font-bold text-slate-700 w-5">c.</span>
-                    <span className="flex-1 text-slate-900">{soal.pilihanC}</span>
-                  </div>
-                  <div className={`p-2 rounded flex items-start gap-2 ${soal.kunci.toUpperCase().trim() === 'D' ? 'bg-amber-100 border border-amber-300 font-bold' : 'bg-[#E0F2FE]'}`}>
-                    <span className="font-bold text-slate-700 w-5">d.</span>
-                    <span className="flex-1 text-slate-900">{soal.pilihanD}</span>
-                  </div>
-                  {soal.pilihanE && (
-                    <div className={`p-2 rounded flex items-start gap-2 ${soal.kunci.toUpperCase().trim() === 'E' ? 'bg-amber-100 border border-amber-300 font-bold' : 'bg-[#E0F2FE]'}`}>
-                      <span className="font-bold text-slate-700 w-5">e.</span>
-                      <span className="flex-1 text-slate-900">{soal.pilihanE}</span>
-                    </div>
-                  )}
+                  {(['A', 'B', 'C', 'D', 'E'] as const).map((k) => {
+                    const teks = (soal as any)['pilihan' + k] as string | undefined;
+                    if (k === 'E' && !teks) return null;
+                    const isKey = soal.kunci.toUpperCase().trim() === k;
+                    return (
+                      <div
+                        key={k}
+                        className={`p-2 rounded flex items-start gap-2 break-inside-avoid ${
+                          isKey
+                            ? 'bg-amber-100 border border-amber-300 font-bold print:border-2 print:border-black'
+                            : 'bg-[#E0F2FE] print:border print:border-slate-400'
+                        }`}
+                      >
+                        <span className="font-bold text-slate-700 w-5">{k.toLowerCase()}.</span>
+                        <span className="flex-1 text-slate-900">{teks}</span>
+                        {isKey && <span className="font-black shrink-0">{'\u2713'}</span>}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -336,7 +333,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
             <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <span className="font-black text-slate-800 text-xs">KUNCI JAWABAN:</span>
-                <span className="px-3 py-1 rounded-lg bg-[#FB923C] text-white flex items-center justify-center font-black text-sm shadow-xs tracking-wide">
+                <span className="px-3 py-1 rounded-lg bg-[#FB923C] text-white flex items-center justify-center font-black text-sm shadow-xs tracking-wide print:border-2 print:border-black">
                   {soal.kunci}
                 </span>
               </div>
@@ -487,7 +484,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
 
       {/* Render Single or All */}
       {printAllMode ? (
-        <div className="space-y-8">
+        <div className="space-y-8 print:space-y-0">
           {soalList.map((s) => {
             const m = masterList.find(x => x.no === s.no) || masterList[0];
             return renderSingleCard(s, m, true);
