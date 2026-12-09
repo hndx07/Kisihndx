@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ActiveTab, CetakTab, IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation } from './types';
+import { ActiveTab, CetakTab, IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation, DataImpor, ModeImpor } from './types';
+import { bentukTesDariSoal } from './utils/bentukTes';
 import { defaultIdentitas, defaultMasterList, defaultSoalList } from './data/defaultData';
 import { BerandaView } from './components/BerandaView';
 import { IdentitasGuruView } from './components/IdentitasGuruView';
@@ -92,14 +93,47 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const handleDataLoaded = (data: {
-    identitas?: Partial<IdentitasSekolahGuru>;
-    masterList?: DataMasterItem[];
-    soalList?: DataSoalItem[];
-  }) => {
-    if (data.identitas) setIdentitas((prev) => ({ ...prev, ...data.identitas }));
-    if (data.masterList && data.masterList.length > 0) setMasterList(data.masterList);
-    if (data.soalList && data.soalList.length > 0) setSoalList(data.soalList);
+  // Satu pintu untuk semua impor (Excel, Word, teks, JSON). Identitas digabung, sedangkan soal dan
+  // Data Master dipasangkan lewat nomor soal supaya kisi-kisi tetap cocok dengan butirnya.
+  const handleDataLoaded = (data: DataImpor, mode: ModeImpor = 'ganti') => {
+    // Isian kosong di file tidak menghapus isian yang sudah ada di aplikasi
+    const identitasBaru = Object.fromEntries(
+      Object.entries(data.identitas || {}).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 0)
+    ) as Partial<IdentitasSekolahGuru>;
+
+    let soalAkhir = soalList;
+    let masterAkhir = masterList;
+
+    if (data.soalList && data.soalList.length > 0) {
+      const awal = mode === 'tambah' ? soalList.length : 0;
+      const peta = new Map<number, number>();
+      const soalBaru = data.soalList.map((item, i) => {
+        peta.set(item.no, awal + i + 1);
+        return { ...item, no: awal + i + 1 };
+      });
+      soalAkhir = mode === 'tambah' ? [...soalList, ...soalBaru] : soalBaru;
+
+      if (data.masterList && data.masterList.length > 0) {
+        let sisa = awal + soalBaru.length;
+        const masterBaru = data.masterList.map((m) => ({ ...m, no: peta.get(m.no) ?? ++sisa }));
+        masterAkhir = (mode === 'tambah' ? [...masterList, ...masterBaru] : masterBaru).sort((a, b) => a.no - b.no);
+      }
+    } else if (data.masterList && data.masterList.length > 0) {
+      if (mode === 'tambah') {
+        const awal = masterList.length;
+        masterAkhir = [...masterList, ...data.masterList.map((m, i) => ({ ...m, no: awal + i + 1 }))];
+      } else {
+        masterAkhir = [...data.masterList].sort((a, b) => a.no - b.no);
+      }
+    }
+
+    // Bentuk Tes menentukan tombol tambah soal manual; bila belum dipilih, ambil dari soal yang masuk
+    const identitasAkhir = { ...identitas, ...identitasBaru };
+    if (!identitasAkhir.bentukTes && soalAkhir.length > 0) identitasAkhir.bentukTes = bentukTesDariSoal(soalAkhir);
+
+    setIdentitas(identitasAkhir);
+    setSoalList(soalAkhir);
+    setMasterList(masterAkhir);
     showNotification('Data berhasil diimpor dan diterapkan.');
   };
 
@@ -230,9 +264,9 @@ export function App() {
           <DataSoalView
             soalList={soalList}
             onUpdateSoalList={handleUpdateSoalList}
-            mapel={identitas.mataPelajaran}
-            kelas={identitas.kelas}
-            jenjang={identitas.jenjangSekolah}
+            bentukTes={identitas.bentukTes}
+            onOpenImpor={() => setIsImporOpen(true)}
+            onNavigate={pindah}
           />
         )}
         {activeTab === 'donasi' && <DonasiView onBack={() => pindah('beranda')} />}

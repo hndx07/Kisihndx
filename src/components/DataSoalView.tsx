@@ -1,28 +1,71 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { DataSoalItem, TipePilihanGanda, MediaType } from '../types';
+import { ActiveTab, DataSoalItem, TipePilihanGanda, MediaType } from '../types';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
-import { Search, Trash2, Edit3, Check, Image as ImageIcon, Upload } from 'lucide-react';
-import { TambahSoalFloating } from './TambahSoalFloating';
+import { Search, Trash2, Edit3, Check, Image as ImageIcon, Upload, Plus, X, FileSpreadsheet } from 'lucide-react';
+import { tipeDiizinkan, bentukBelumTersedia } from '../utils/bentukTes';
 
 interface DataSoalViewProps {
   soalList: DataSoalItem[];
   onUpdateSoalList: (newList: DataSoalItem[]) => void;
-  mapel?: string;
-  kelas?: string;
-  jenjang?: string;
+  /** Bentuk Tes yang dicentang guru di halaman Identitas; menentukan tombol tambah soal manual. */
+  bentukTes?: string;
+  onOpenImpor: () => void;
+  onNavigate: (tab: ActiveTab) => void;
 }
 
-export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSoalList, mapel, kelas, jenjang }) => {
+const SEMUA_TIPE: TipePilihanGanda[] = ['PG_SEDERHANA', 'PGK_MCMA', 'PGK_KATEGORI'];
+
+const INFO_TIPE: Record<TipePilihanGanda, { judul: string; ket: string; tombol: string; chip: string }> = {
+  PG_SEDERHANA: {
+    judul: 'Pilihan Ganda (A-E)',
+    ket: 'Satu jawaban benar',
+    tombol: 'bg-blue-600 hover:bg-blue-700 text-white [&_small]:text-blue-100',
+    chip: 'bg-blue-100 text-blue-800',
+  },
+  PGK_MCMA: {
+    judul: 'PG Kompleks (MCMA)',
+    ket: '5 pernyataan, jawaban benar boleh lebih dari satu',
+    tombol: 'bg-purple-600 hover:bg-purple-700 text-white [&_small]:text-purple-100',
+    chip: 'bg-purple-100 text-purple-800',
+  },
+  PGK_KATEGORI: {
+    judul: 'Benar / Salah',
+    ket: '3 pernyataan, tiap pernyataan Benar atau Salah',
+    tombol: 'bg-emerald-600 hover:bg-emerald-700 text-white [&_small]:text-emerald-100',
+    chip: 'bg-emerald-100 text-emerald-800',
+  },
+};
+
+export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSoalList, bentukTes, onOpenImpor, onNavigate }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterKunci, setFilterKunci] = useState<string>('ALL');
   const [editingNo, setEditingNo] = useState<number | null>(null);
   const [editBuffer, setEditBuffer] = useState<Partial<DataSoalItem>>({});
-  const editorRef = useRef<HTMLDivElement | null>(null);
+  // true bila kartu yang terbuka adalah soal baru (belum masuk daftar sampai ditekan Simpan)
+  const [isNew, setIsNew] = useState(false);
 
-  // Saat Edit ditekan, layar langsung menuju formulir (tidak perlu menggulir sendiri)
+  // Jenis soal yang boleh ditambah manual mengikuti Bentuk Tes di Identitas
+  const tipeIzin = tipeDiizinkan(bentukTes);
+  const bentukLain = bentukBelumTersedia(bentukTes);
+
+  const tutupEditor = () => {
+    setEditingNo(null);
+    setEditBuffer({});
+    setIsNew(false);
+  };
+
+  // Kartu mengambang: Esc menutup, halaman di belakangnya tidak ikut bergulir
   useEffect(() => {
-    if (editingNo !== null) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (editingNo === null) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && tutupEditor();
+    window.addEventListener('keydown', onKey);
+    const overflowAwal = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflowAwal;
+    };
   }, [editingNo]);
 
   const filteredSoal = soalList.filter(s => {
@@ -49,6 +92,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
   const countKategori = soalList.filter(s => s.tipeSoal === 'PGK_KATEGORI').length;
 
   const handleStartEdit = (item: DataSoalItem) => {
+    setIsNew(false);
     setEditingNo(item.no);
     setEditBuffer({ 
       ...item,
@@ -59,92 +103,72 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
   };
 
   const handleSaveEdit = (no: number) => {
-    const updated = soalList.map(item => {
-      if (item.no === no) {
-        const tipeMedia = editBuffer.mediaType || 'none';
-        return { 
-          ...item, 
-          ...editBuffer,
-          tipeSoal: editBuffer.tipeSoal || item.tipeSoal || 'PG_SEDERHANA',
-          mediaType: tipeMedia,
-          mediaUrl: tipeMedia === 'none' ? undefined : editBuffer.mediaUrl?.trim() || undefined,
-          embedCode: tipeMedia === 'none' ? undefined : editBuffer.embedCode?.trim() || undefined,
-          mediaCaption: tipeMedia === 'none' ? undefined : editBuffer.mediaCaption?.trim() || undefined,
-        } as DataSoalItem;
-      }
-      return item;
-    });
-    onUpdateSoalList(updated);
-    setEditingNo(null);
-    setEditBuffer({});
+    const tipeMedia = editBuffer.mediaType || 'none';
+    const tipe = editBuffer.tipeSoal || 'PG_SEDERHANA';
+
+    // Soal wajib punya rumusan dan pilihan dasar; kunci sudah punya nilai awal
+    const terisi = (t?: string) => !!t && t.trim() !== '' && t.trim() !== '-';
+    if (!terisi(editBuffer.rumusanSoal)) {
+      window.alert('Isi rumusan soal dulu.');
+      return;
+    }
+    const perluPilihan = tipe === 'PGK_KATEGORI' ? [editBuffer.pilihanA] : [editBuffer.pilihanA, editBuffer.pilihanB];
+    if (!perluPilihan.every(terisi)) {
+      window.alert(tipe === 'PGK_KATEGORI' ? 'Isi minimal Pernyataan 1.' : 'Isi minimal pilihan A dan B.');
+      return;
+    }
+
+    const gabung = (dasar: Partial<DataSoalItem>) =>
+      ({
+        ...dasar,
+        ...editBuffer,
+        no,
+        tipeSoal: tipe,
+        mediaType: tipeMedia,
+        mediaUrl: tipeMedia === 'none' ? undefined : editBuffer.mediaUrl?.trim() || undefined,
+        embedCode: tipeMedia === 'none' ? undefined : editBuffer.embedCode?.trim() || undefined,
+        mediaCaption: tipeMedia === 'none' ? undefined : editBuffer.mediaCaption?.trim() || undefined,
+      }) as DataSoalItem;
+
+    if (isNew) {
+      onUpdateSoalList([...soalList, gabung({})]);
+    } else {
+      onUpdateSoalList(soalList.map((item) => (item.no === no ? gabung(item) : item)));
+    }
+    tutupEditor();
   };
 
+  // Soal baru hanya dibuat sebagai konsep di kartu mengambang; baru masuk daftar setelah Simpan
   const handleAddQuestion = (type: TipePilihanGanda = 'PG_SEDERHANA') => {
     const nextNo = soalList.length > 0 ? Math.max(...soalList.map(s => s.no)) + 1 : 1;
-    let newItem: DataSoalItem;
+    const dasar = { no: nextNo, tipeSoal: type, rumusanSoal: '', pembahasan: '' };
+    let draft: DataSoalItem;
 
     if (type === 'PGK_MCMA') {
-      newItem = {
-        no: nextNo,
-        tipeSoal: 'PGK_MCMA',
-        kunci: 'A, C, D',
-        rumusanSoal: 'Tuliskan stimulus & pertanyaan MCMA di sini... (Pilihlah jawaban yang benar! Jawaban dapat lebih dari satu dari lima pernyataan berikut):',
-        pilihanA: 'Pernyataan 1 yang dapat dipilih murid',
-        pilihanB: 'Pernyataan 2 yang dapat dipilih murid',
-        pilihanC: 'Pernyataan 3 yang dapat dipilih murid',
-        pilihanD: 'Pernyataan 4 yang dapat dipilih murid',
-        pilihanE: 'Pernyataan 5 yang dapat dipilih murid',
-        skor: 3,
-        pembahasan: 'Pembahasan kunci kombinasi multi-jawaban benar.'
-      };
+      draft = { ...dasar, kunci: 'A, B', pilihanA: '', pilihanB: '', pilihanC: '', pilihanD: '', pilihanE: '', skor: 3 };
     } else if (type === 'PGK_KATEGORI') {
-      newItem = {
-        no: nextNo,
-        tipeSoal: 'PGK_KATEGORI',
-        kunci: 'Benar, Salah, Benar',
-        rumusanSoal: 'Tuliskan stimulus bacaan di sini...\nTentukan kategori Benar atau Salah untuk masing-masing pernyataan berikut berdasarkan informasi di atas:',
-        pilihanA: 'Pernyataan 1 untuk dianalisis kategori kebenarannya',
-        pilihanB: 'Pernyataan 2 untuk dianalisis kategori kebenarannya',
-        pilihanC: 'Pernyataan 3 untuk dianalisis kategori kebenarannya',
+      draft = {
+        ...dasar,
+        kunci: 'Benar, Benar, Benar',
+        pilihanA: '',
+        pilihanB: '',
+        pilihanC: '',
         pilihanD: '-',
         pilihanE: '-',
         kategoriLabel1: 'Benar',
         kategoriLabel2: 'Salah',
         skor: 3,
-        pembahasan: 'P1: Benar. P2: Salah. P3: Benar.'
       };
     } else {
-      newItem = {
-        no: nextNo,
-        tipeSoal: 'PG_SEDERHANA',
-        kunci: 'A',
-        rumusanSoal: 'Tuliskan rumusan butir soal pilihan ganda sederhana di sini...',
-        pilihanA: 'Pilihan jawaban A',
-        pilihanB: 'Pilihan jawaban B',
-        pilihanC: 'Pilihan jawaban C',
-        pilihanD: 'Pilihan jawaban D',
-        pilihanE: 'Pilihan jawaban E',
-        skor: 2,
-        pembahasan: 'Pembahasan dan argumen kunci jawaban.'
-      };
+      draft = { ...dasar, kunci: 'A', pilihanA: '', pilihanB: '', pilihanC: '', pilihanD: '', pilihanE: '', skor: 2 };
     }
 
     setSearchTerm('');
     setFilterType('ALL');
-    onUpdateSoalList([...soalList, newItem]);
-    handleStartEdit(newItem);
-  };
-
-  // Hasil impor (Markdown / Word / Excel): ditambahkan di akhir daftar atau menggantikan semua soal, lalu dinomori ulang
-  const handleImpor = (items: DataSoalItem[], mode: 'tambah' | 'ganti') => {
-    const dasar = mode === 'ganti' ? [] : soalList;
-    const gabung = [...dasar, ...items].map((s, i) => ({ ...s, no: i + 1 }));
-    setSearchTerm('');
-    setFilterType('ALL');
     setFilterKunci('ALL');
-    setEditingNo(null);
-    setEditBuffer({});
-    onUpdateSoalList(gabung);
+    setIsNew(true);
+    setEditingNo(nextNo);
+    setEditBuffer(draft);
   };
 
   const handleDeleteQuestion = (no: number) => {
@@ -217,20 +241,43 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
     reader.readAsDataURL(file);
   };
 
+
+  // Pilihan bentuk saat mengedit: sesuai Identitas, ditambah bentuk yang sedang dipakai soal ini
+  const opsiTipeEdit = SEMUA_TIPE.filter((t) => tipeIzin.length === 0 || tipeIzin.includes(t) || t === editBuffer.tipeSoal);
+
   const editorPanel = (
-    <div ref={editorRef} className="scroll-mt-32 bg-amber-50/80 border-2 border-amber-400 rounded-2xl p-3 sm:p-4 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-amber-200">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black flex items-center justify-center text-sm">
+    <div
+      className="print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) tutupEditor();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isNew ? 'Tambah soal baru' : `Edit butir soal nomor ${editingNo}`}
+        className="bg-white w-full sm:max-w-3xl max-h-[94vh] sm:max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl border border-amber-300 overflow-hidden"
+      >
+          <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-amber-50 border-b-2 border-amber-300">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 text-white font-black flex items-center justify-center text-sm">
                 {editingNo}
               </span>
-              <h3 className="font-black text-slate-900 text-sm">
-                Edit Butir Soal No. {editingNo}
-              </h3>
+              <div className="min-w-0">
+                <h3 className="font-black text-slate-900 text-sm leading-tight">
+                  {isNew ? 'Tambah Soal Baru' : `Edit Butir Soal No. ${editingNo}`}
+                </h3>
+                {isNew && editBuffer.tipeSoal && (
+                  <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${INFO_TIPE[editBuffer.tipeSoal].chip}`}>
+                    {INFO_TIPE[editBuffer.tipeSoal].judul}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-slate-600">Bentuk Soal:</span>
+            <div className="flex items-center gap-2 shrink-0">
+              {!isNew && (
               <select
+                aria-label="Bentuk soal"
                 value={editBuffer.tipeSoal || 'PG_SEDERHANA'}
                 onChange={(e) => {
                   const newType = e.target.value as TipePilihanGanda;
@@ -249,15 +296,25 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
                     skor: newType === 'PG_SEDERHANA' ? 2 : 3
                   });
                 }}
-                className="px-2.5 py-1 bg-white border-2 border-amber-400 rounded-lg font-black text-slate-800 text-sm"
+                className="px-2.5 py-1.5 bg-white border-2 border-amber-400 rounded-lg font-bold text-slate-800 text-xs sm:text-sm max-w-[11rem] sm:max-w-none"
               >
-                <option value="PG_SEDERHANA">Pilihan Ganda Sederhana (Option A - E)</option>
-                <option value="PGK_MCMA">Pilihan Ganda Kompleks MCMA (5 Pernyataan)</option>
-                <option value="PGK_KATEGORI">Pilihan Ganda Kompleks Kategori (3 Pernyataan)</option>
+                {opsiTipeEdit.map((t) => (
+                  <option key={t} value={t}>{INFO_TIPE[t].judul}</option>
+                ))}
               </select>
+              )}
+              <button
+                type="button"
+                onClick={tutupEditor}
+                aria-label="Tutup tanpa menyimpan"
+                className="w-9 h-9 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 flex items-center justify-center text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
           {/* Form fields adapted by type */}
           <div className="space-y-3 text-sm">
             <div>
@@ -593,50 +650,92 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
               </div>
             </div>
 
-            <div className="sticky bottom-20 md:bottom-3 z-10 flex items-center justify-end gap-2 p-2 bg-amber-100/95 border border-amber-300 rounded-xl backdrop-blur-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingNo(null);
-                  setEditBuffer({});
-                }}
-                className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-sm rounded-xl min-h-11"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveEdit(editingNo as number)}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center gap-1.5 min-h-11"
-              >
-                <Check className="w-4 h-4" />
-                <span>Simpan Soal</span>
-              </button>
-            </div>
           </div>
-        </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 px-3 sm:px-4 py-3 bg-amber-50 border-t border-amber-200">
+            <button
+              type="button"
+              onClick={tutupEditor}
+              className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-sm rounded-xl min-h-11"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSaveEdit(editingNo as number)}
+              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center gap-1.5 min-h-11"
+            >
+              <Check className="w-4 h-4" />
+              <span>{isNew ? 'Tambahkan Soal' : 'Simpan Soal'}</span>
+            </button>
+          </div>
+      </div>
+    </div>
   );
 
   return (
     <div className="space-y-4">
-      {/* Judul + tombol tambah soal */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-black text-slate-900">3. Data Soal</h1>
-          <p className="text-sm text-slate-600">
-            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video.
-          </p>
-        </div>
+      {/* Judul */}
+      <div>
+        <h1 className="text-lg font-black text-slate-900">3. Data Soal</h1>
+        <p className="text-sm text-slate-600">
+          {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video.
+        </p>
       </div>
 
-      <TambahSoalFloating
-        jumlahSoal={soalList.length}
-        mapel={mapel}
-        kelas={kelas}
-        jenjang={jenjang}
-        onTambahManual={handleAddQuestion}
-        onImpor={handleImpor}
-      />
+      {/* Tambah soal manual: jenis soal mengikuti Bentuk Tes di Identitas */}
+      <section className="print:hidden bg-white border border-line rounded-2xl p-3 sm:p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-black text-sm text-slate-900">Tambah soal manual</h2>
+          <button
+            type="button"
+            onClick={onOpenImpor}
+            className="px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center gap-1.5 min-h-10"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Punya banyak soal? Impor file</span>
+          </button>
+        </div>
+
+        {tipeIzin.length === 0 ? (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1">
+              Pilih <strong>Bentuk Tes</strong> di halaman Identitas dulu (Pilihan Ganda atau Pilihan Ganda Kompleks). Tombol tambah soal akan menyesuaikan.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('identitas')}
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl min-h-11"
+            >
+              Ke Identitas
+            </button>
+          </div>
+        ) : (
+          <div className={`grid grid-cols-1 gap-2 ${tipeIzin.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+            {tipeIzin.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => handleAddQuestion(t)}
+                className={`${INFO_TIPE[t].tombol} font-bold text-sm px-4 py-3 rounded-xl flex items-center gap-2 min-h-12 text-left`}
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>
+                  {INFO_TIPE[t].judul}
+                  <small className="block text-xs font-medium">{INFO_TIPE[t].ket}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {bentukLain.length > 0 && (
+          <p className="text-xs text-slate-500">
+            Bentuk tes {bentukLain.join(', ')} belum punya formulir soal di aplikasi ini, jadi hanya tertulis di dokumen.
+          </p>
+        )}
+      </section>
 
       {/* Cari & saring */}
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
@@ -672,8 +771,6 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
           </div>
         )}
         {filteredSoal.map((item) => {
-          if (editingNo === item.no) return <React.Fragment key={item.no}>{editorPanel}</React.Fragment>;
-
           const isMcma = item.tipeSoal === 'PGK_MCMA';
           const isKategori = item.tipeSoal === 'PGK_KATEGORI';
           const hasMedia = item.mediaType && item.mediaType !== 'none' && (item.mediaUrl || item.embedCode);
@@ -729,6 +826,9 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
           );
         })}
       </div>
+
+      {/* Kartu mengambang untuk tambah / edit soal */}
+      {editingNo !== null && editorPanel}
     </div>
   );
 };

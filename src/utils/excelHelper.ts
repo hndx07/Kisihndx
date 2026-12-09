@@ -1,6 +1,38 @@
 import * as XLSX from 'xlsx';
-import { CONTOH_SOAL } from './soalFormat';
+import { CONTOH_SOAL, CONTOH_MASTER } from './soalFormat';
+import { bacaIdentitasDariPasangan, identitasKePasangan } from './identitasFormat';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, JenjangTes, LevelKognitif, DeepLearningDimension, TipePilihanGanda, MediaType } from '../types';
+
+export const KOLOM_MASTER = [
+  'No',
+  'Elemen',
+  'Capaian Pembelajaran',
+  'IPK (Alur Tujuan)',
+  'Materi',
+  'Indikator Soal',
+  'Bentuk Tes',
+  'Level Kognitif',
+  'Dimensi Deep Learning',
+  'Tingkat Kesukaran',
+];
+
+export const KOLOM_SOAL = [
+  'No. Soal',
+  'Bentuk Soal',
+  'Kunci Jawaban',
+  'Rumusan Butir Soal',
+  'Pilihan A / Pernyataan 1',
+  'Pilihan B / Pernyataan 2',
+  'Pilihan C / Pernyataan 3',
+  'Pilihan D / Pernyataan 4',
+  'Pilihan E / Pernyataan 5',
+  'Kategori Respon (Kolom 1 / Kolom 2)',
+  'Tipe Media (Gambar/Audio/Video/Embed)',
+  'URL / Embed Code Media',
+  'Keterangan Media (Caption)',
+  'Skor',
+  'Pembahasan / Dimensi',
+];
 
 export function exportToExcel(
   identitas: IdentitasSekolahGuru,
@@ -11,49 +43,12 @@ export function exportToExcel(
   const wb = XLSX.utils.book_new();
 
   // 1. Sheet IDENTITAS
-  const identitasRows = [
-    ['DATA SEKOLAH & GURU PENYUSUN', ''],
-    ['Nama Sekolah', identitas.namaSekolah],
-    ['Jenjang Sekolah', identitas.jenjangSekolah || ''],
-    ['Kepala Sekolah', identitas.kepalaSekolah],
-    ['NBM Kepala Sekolah', identitas.nbmKepalaSekolah],
-    ['NIP Kepala Sekolah', identitas.nipKepalaSekolah],
-    ['Mata Pelajaran', identitas.mataPelajaran],
-    ['Kurikulum', identitas.kurikulum],
-    ['Fase', identitas.fase],
-    ['Kelas / Semester', `${identitas.kelas}/${identitas.semester}`],
-    ['Kelas / Kompetensi', identitas.kompetensiKeahlian],
-    ['Bentuk Tes', identitas.bentukTes],
-    ['Jenjang Tes', identitas.namaJenjangTesLengkap],
-    ['Jumlah Soal', identitas.jumlahSoal],
-    ['Alokasi Waktu', identitas.alokasiWaktu],
-    ['Tahun Ajaran', identitas.tahunAjaran],
-    ['Penyusun', identitas.penyusun],
-    ['NIP Penyusun', identitas.nipPenyusun],
-    ['NBM Penyusun', identitas.nbmPenyusun],
-    ['Buku Sumber', identitas.bukuSumber],
-    ['Tanggal Penyusunan', identitas.tanggalPenyusunan],
-    ['Tempat Penyusunan', identitas.tempatPenyusunan],
-    ['Pendekatan', identitas.pendekatan],
-  ];
+  const identitasRows: [string, string][] = [['DATA SEKOLAH & GURU PENYUSUN', ''], ...identitasKePasangan(identitas)];
   const wsIdentitas = XLSX.utils.aoa_to_sheet(identitasRows);
   XLSX.utils.book_append_sheet(wb, wsIdentitas, 'IDENTITAS');
 
   // 2. Sheet DATA MASTER
-  const masterRows: any[] = [
-    [
-      'No',
-      'Elemen',
-      'Capaian Pembelajaran',
-      'IPK (Alur Tujuan)',
-      'Materi',
-      'Indikator Soal',
-      'Bentuk Tes',
-      'Level Kognitif',
-      'Dimensi Deep Learning',
-      'Tingkat Kesukaran'
-    ]
-  ];
+  const masterRows: any[] = [KOLOM_MASTER];
   masterList.forEach((m) => {
     masterRows.push([
       m.no,
@@ -72,25 +67,7 @@ export function exportToExcel(
   XLSX.utils.book_append_sheet(wb, wsMaster, 'DATA MASTER');
 
   // 3. Sheet DATA SOAL (Diselaraskan untuk TKA & Ketentuan Pilihan Ganda: PG Sederhana A-E, PGK MCMA 5 Pernyataan, PGK Kategori 3 Pernyataan)
-  const soalRows: any[] = [
-    [
-      'No. Soal',
-      'Bentuk Soal',
-      'Kunci Jawaban',
-      'Rumusan Butir Soal',
-      'Pilihan A / Pernyataan 1',
-      'Pilihan B / Pernyataan 2',
-      'Pilihan C / Pernyataan 3',
-      'Pilihan D / Pernyataan 4',
-      'Pilihan E / Pernyataan 5',
-      'Kategori Respon (Kolom 1 / Kolom 2)',
-      'Tipe Media (Gambar/Audio/Video/Embed)',
-      'URL / Embed Code Media',
-      'Keterangan Media (Caption)',
-      'Skor',
-      'Pembahasan / Dimensi'
-    ]
-  ];
+  const soalRows: any[] = [KOLOM_SOAL];
   soalList.forEach((s) => {
     const tipeLabel = s.tipeSoal === 'PGK_MCMA' 
       ? 'PG Kompleks MCMA (5 Pernyataan)' 
@@ -126,6 +103,9 @@ export function exportToExcel(
   // 4. Sheet PETUNJUK FORMAT TKA
   const petunjukRows = [
     ['PANDUAN PENGISIAN SPREADSHEET KISI-KISI & SOAL TKA', ''],
+    ['Satu file, tiga sheet', 'IDENTITAS (data sekolah dan guru), DATA MASTER (CP, IPK/ATP, materi, indikator), dan DATA SOAL. Ketiganya terisi sekaligus saat file diunggah.'],
+    ['Nomor', 'Kolom No pada DATA MASTER harus sama dengan kolom No. Soal pada DATA SOAL agar kisi-kisi dan soal berpasangan.'],
+    ['', ''],
     ['1. PILIHAN GANDA SEDERHANA (OPTION A - E):', ''],
     ['Bentuk Soal', 'PG Sederhana (Option A-E)'],
     ['Kunci Jawaban', 'Satu huruf: A, B, C, D, atau E (contoh: D)'],
@@ -157,75 +137,9 @@ export function exportToExcel(
   XLSX.writeFile(wb, filename);
 }
 
-export function downloadTemplateExcel(identitas: IdentitasSekolahGuru, masterList: DataMasterItem[], soalList: DataSoalItem[]) {
-  exportToExcel(identitas, masterList, soalList, 'TEMPLATE_KISI_KARTU_SOAL_TKA_KUMER.xlsx');
-}
-
-/** Template Excel khusus soal: sheet DATA SOAL berisi 3 contoh (PG, MCMA, Benar/Salah) + sheet PETUNJUK. */
-export function downloadTemplateSoalExcel() {
-  const wb = XLSX.utils.book_new();
-  const header = [
-    'No. Soal',
-    'Bentuk Soal',
-    'Kunci Jawaban',
-    'Rumusan Butir Soal',
-    'Pilihan A / Pernyataan 1',
-    'Pilihan B / Pernyataan 2',
-    'Pilihan C / Pernyataan 3',
-    'Pilihan D / Pernyataan 4',
-    'Pilihan E / Pernyataan 5',
-    'Kategori Respon (Kolom 1 / Kolom 2)',
-    'Tipe Media (Gambar/Audio/Video/Embed)',
-    'URL / Embed Code Media',
-    'Keterangan Media (Caption)',
-    'Skor',
-    'Pembahasan / Dimensi',
-  ];
-  const rows: any[][] = [header];
-  CONTOH_SOAL.forEach((s) => {
-    const bentuk =
-      s.tipeSoal === 'PGK_MCMA'
-        ? 'PG Kompleks MCMA (5 Pernyataan)'
-        : s.tipeSoal === 'PGK_KATEGORI'
-        ? 'PG Kompleks Kategori (3 Pernyataan)'
-        : 'PG Sederhana (Option A-E)';
-    rows.push([
-      s.no,
-      bentuk,
-      s.kunci,
-      s.rumusanSoal,
-      s.pilihanA,
-      s.pilihanB,
-      s.pilihanC,
-      s.pilihanD === '-' ? '' : s.pilihanD,
-      s.pilihanE === '-' ? '' : s.pilihanE || '',
-      s.tipeSoal === 'PGK_KATEGORI' ? `${s.kategoriLabel1 || 'Benar'} / ${s.kategoriLabel2 || 'Salah'}` : '-',
-      'none',
-      '',
-      '',
-      s.skor,
-      s.pembahasan || '',
-    ]);
-  });
-  const wsSoal = XLSX.utils.aoa_to_sheet(rows);
-  wsSoal['!cols'] = [8, 34, 20, 60, 28, 28, 28, 28, 28, 22, 16, 30, 24, 8, 40].map((w) => ({ wch: w }));
-  XLSX.utils.book_append_sheet(wb, wsSoal, 'DATA SOAL');
-
-  const petunjuk = [
-    ['PETUNJUK PENGISIAN (hapus 3 baris contoh di sheet DATA SOAL, lalu isi soal Anda)', ''],
-    ['Satu baris', 'Satu soal. Jangan mengubah judul kolom di baris pertama.'],
-    ['Bentuk Soal', 'Tulis salah satu: PG Sederhana (Option A-E) / PG Kompleks MCMA (5 Pernyataan) / PG Kompleks Kategori (3 Pernyataan)'],
-    ['Kunci Jawaban', 'PG: satu huruf (B). MCMA: beberapa huruf (A, C, E). Kategori: urut per pernyataan (Benar, Salah, Benar)'],
-    ['Pilihan A - E', 'PG dan MCMA: isi A sampai E. Kategori: isi A, B, C saja (D dan E kosong).'],
-    ['Skor', 'Angka. Bila kosong: PG = 2, bentuk lain = 3.'],
-    ['Media', 'Opsional. Tipe: gambar / audio / video. Isi kolom URL dengan alamat https://...'],
-    ['Simpan', 'Simpan sebagai .xlsx lalu unggah lewat tombol Tambah Soal > Impor.'],
-  ];
-  const wsP = XLSX.utils.aoa_to_sheet(petunjuk);
-  wsP['!cols'] = [{ wch: 20 }, { wch: 100 }];
-  XLSX.utils.book_append_sheet(wb, wsP, 'PETUNJUK');
-
-  XLSX.writeFile(wb, 'TEMPLATE_SOAL_KISI_KARTU.xlsx');
+/** Template Excel: identitas kosong + tiga contoh (PG, MCMA, Benar/Salah) lengkap dengan kisi-kisinya. */
+export function downloadTemplateExcel(identitasKosong: IdentitasSekolahGuru) {
+  exportToExcel(identitasKosong, CONTOH_MASTER, CONTOH_SOAL, 'TEMPLATE_KISI_KARTU_SOAL.xlsx');
 }
 
 export async function parseExcelFile(file: File): Promise<{
@@ -252,61 +166,9 @@ export async function parseExcelFile(file: File): Promise<{
   if (identitasSheetName) {
     const ws = wb.Sheets[identitasSheetName];
     const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
-    const partialIdentitas: Partial<IdentitasSekolahGuru> = {};
-
-    rawRows.forEach(row => {
-      if (!row || row.length < 2) return;
-      const key = String(row[0] || '').trim().toLowerCase();
-      const val = String(row[1] || '').trim();
-
-      if (key.includes('nama sekolah')) partialIdentitas.namaSekolah = val;
-      else if (key.includes('jenjang sekolah')) {
-        const v = val.toUpperCase();
-        partialIdentitas.jenjangSekolah = v.includes('SMK') || v.includes('MAK') ? 'SMK/MAK'
-          : v.includes('SMA') || v === 'MA' || v.includes('ALIYAH') ? 'SMA/MA'
-          : v.includes('SMP') || v.includes('MTS') || v.includes('TSANAWIYAH') ? 'SMP/MTs'
-          : v.includes('SD') || v === 'MI' || v.includes('IBTIDAIYAH') ? 'SD/MI'
-          : '';
-      }
-      else if (key.includes('kepala sekolah') && !key.includes('nbm') && !key.includes('nip')) partialIdentitas.kepalaSekolah = val;
-      else if (key.includes('nbm kepala')) partialIdentitas.nbmKepalaSekolah = val;
-      else if (key.includes('nip kepala')) partialIdentitas.nipKepalaSekolah = val;
-      else if (key.includes('mata pelajaran')) partialIdentitas.mataPelajaran = val;
-      else if (key.includes('kurikulum')) partialIdentitas.kurikulum = val;
-      else if (key.includes('fase')) partialIdentitas.fase = val;
-      else if (key.includes('kelas / semester') || key.includes('semester')) {
-        if (val.includes('/')) {
-          const parts = val.split('/');
-          partialIdentitas.kelas = parts[0]?.trim();
-          partialIdentitas.semester = parts[1]?.trim();
-        } else {
-          partialIdentitas.semester = val;
-        }
-      }
-      else if (key.includes('kompetensi')) partialIdentitas.kompetensiKeahlian = val;
-      else if (key.includes('bentuk tes')) partialIdentitas.bentukTes = val;
-      else if (key.includes('jenjang tes')) {
-        partialIdentitas.namaJenjangTesLengkap = val;
-        if (val.includes('TKA') || val.toLowerCase().includes('akademik')) partialIdentitas.jenjangTes = 'TKA';
-        else if (val.includes('ASTS') || val.includes('PSTS') || val.includes('PTS') || val.includes('Tengah')) partialIdentitas.jenjangTes = 'ASTS';
-        else if (val.includes('ASAJ') || val.includes('PSAJ') || val.includes('Akhir Jenjang')) partialIdentitas.jenjangTes = 'ASAJ';
-        else if (val.includes('ASAT') || val.includes('Akhir Tahun') || val.includes('Kenaikan')) partialIdentitas.jenjangTes = 'ASAT';
-        else if (val.includes('ASAS') || val.includes('PSAS') || val.includes('PAS') || val.includes('Akhir Semester')) partialIdentitas.jenjangTes = 'ASAS';
-      }
-      else if (key.includes('jumlah soal')) {
-        const parsed = parseInt(val, 10);
-        if (!isNaN(parsed)) partialIdentitas.jumlahSoal = parsed;
-      }
-      else if (key.includes('alokasi waktu')) partialIdentitas.alokasiWaktu = val;
-      else if (key.includes('tahun ajaran')) partialIdentitas.tahunAjaran = val;
-      else if (key.includes('penyusun') && !key.includes('tanggal') && !key.includes('tempat') && !key.includes('nip')) partialIdentitas.penyusun = val;
-      else if (key.includes('nip penyusun')) partialIdentitas.nipPenyusun = val;
-      else if (key.includes('nbm penyusun')) partialIdentitas.nbmPenyusun = val;
-      else if (key.includes('buku sumber')) partialIdentitas.bukuSumber = val;
-      else if (key.includes('tanggal penyusunan')) partialIdentitas.tanggalPenyusunan = val;
-      else if (key.includes('tempat penyusunan')) partialIdentitas.tempatPenyusunan = val;
-      else if (key.includes('pendekatan')) partialIdentitas.pendekatan = val;
-    });
+    const partialIdentitas = bacaIdentitasDariPasangan(
+      rawRows.map((row) => [String(row?.[0] ?? ''), String(row?.[1] ?? '')] as [string, string])
+    );
 
     result.identitas = partialIdentitas;
   }
@@ -441,7 +303,7 @@ export async function parseExcelFile(file: File): Promise<{
 
     rawData.forEach((row, index) => {
       const no = Number(row['No'] || row['No.'] || row['Nomor'] || index + 1);
-      const elemen = String(row['Elemen'] || row['Elemen Capaian'] || 'Membaca - Memirsa').trim();
+      const elemen = String(row['Elemen'] || row['Elemen Capaian'] || '').trim();
       const cp = String(row['Capaian Pembelajaran'] || row['CP'] || row['CP/ATP'] || '').trim();
       const ipk = String(row['IPK'] || row['IPK (Alur Tujuan)'] || row['Alur Tujuan'] || '').trim();
       const materi = String(row['Materi'] || row['Materi Pokok'] || '').trim();

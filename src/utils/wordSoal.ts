@@ -1,6 +1,4 @@
-import { CONTOH_SOAL, PETUNJUK_ISIAN } from './soalFormat';
-
-/** Membaca teks polos dari file Word (.docx). Hasilnya dibaca oleh parseSoalTeks. */
+/** Membaca teks polos dari file Word (.docx). Hasilnya dibaca oleh parseTeksTerpadu. */
 export async function bacaTeksWord(file: File): Promise<string> {
   const modul: any = await import('mammoth/mammoth.browser.js');
   const mammoth = modul.extractRawText ? modul : modul.default;
@@ -9,55 +7,55 @@ export async function bacaTeksWord(file: File): Promise<string> {
   return String(hasil.value || '');
 }
 
-/** Membuat file template Word (petunjuk + 3 contoh soal) dan mengunduhnya. */
-export async function unduhTemplateWord(namaFile = 'TEMPLATE_SOAL_KISI_KARTU.docx'): Promise<void> {
+/**
+ * Mengubah teks terpadu (lihat formatTerpadu.ts) menjadi file Word dan mengunduhnya.
+ * "# Judul" menjadi judul bagian, "## Soal N" menjadi judul soal, "> teks" menjadi catatan miring,
+ * dan "Nama: isi" ditulis dengan nama isian tebal.
+ */
+export async function unduhWordDariTeks(teks: string, namaFile: string, judulDokumen: string): Promise<void> {
   const { Document, Packer, Paragraph, TextRun, HeadingLevel } = await import('docx');
 
-  const teks = (t: string, opsi: { bold?: boolean; italics?: boolean; color?: string } = {}) =>
+  const run = (t: string, opsi: { bold?: boolean; italics?: boolean } = {}) =>
     new TextRun({ text: t, font: 'Calibri', size: 22, ...opsi });
-  const para = (anak: InstanceType<typeof TextRun>[], spacingAfter = 80) => new Paragraph({ children: anak, spacing: { after: spacingAfter } });
+  const para = (anak: InstanceType<typeof TextRun>[], after = 80) => new Paragraph({ children: anak, spacing: { after } });
 
-  const anak: InstanceType<typeof Paragraph>[] = [];
+  const anak: InstanceType<typeof Paragraph>[] = [
+    new Paragraph({
+      heading: HeadingLevel.TITLE,
+      children: [new TextRun({ text: judulDokumen, font: 'Calibri', bold: true, size: 36 })],
+    }),
+  ];
 
-  anak.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: 'Template Soal untuk Aplikasi Kisi-Kisi & Kartu Soal', font: 'Calibri', bold: true, size: 36 })] }));
-  anak.push(para([teks('Cara memakai: ganti isi contoh di bawah dengan soal Anda. Tambah soal dengan menyalin satu blok (dari judul "Soal 1" sampai Pembahasan), lalu ubah nomornya. Simpan sebagai .docx dan unggah lewat tombol Tambah Soal > Impor.', { italics: true })], 160));
+  teks.replace(/\r\n?/g, '\n').split('\n').forEach((baris) => {
+    const t = baris.replace(/\s+$/, '');
+    if (!t.trim() || /^\s*-{3,}\s*$/.test(t)) return;
 
-  anak.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: 'Petunjuk pengisian', font: 'Calibri', bold: true })] }));
-  PETUNJUK_ISIAN.forEach((p) => {
-    // Ditulis dengan tanda "→" (bukan titik dua) agar tidak terbaca sebagai isian soal
-    anak.push(para([teks(`${p.isian} → `, { bold: true }), teks(p.aturan)]));
-  });
-  anak.push(para([teks('Jangan memakai tabel atau kotak teks. Ketik biasa, satu baris untuk satu isian. Gambar ditambahkan lewat tombol Edit di aplikasi.', { italics: true })], 200));
-  anak.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: 'Mulai soal di bawah ini', font: 'Calibri', bold: true })] }));
-
-  CONTOH_SOAL.forEach((s, i) => {
-    const tipe = s.tipeSoal === 'PGK_MCMA' ? 'MCMA' : s.tipeSoal === 'PGK_KATEGORI' ? 'KATEGORI' : 'PG';
-    anak.push(new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 240, after: 80 }, children: [new TextRun({ text: `Soal ${i + 1}`, font: 'Calibri', bold: true })] }));
-    const baris: [string, string][] = [
-      ['Tipe', tipe],
-      ['Kunci', s.kunci],
-      ['Skor', String(s.skor)],
-    ];
-    if (s.tipeSoal === 'PGK_KATEGORI') baris.push(['Label', `${s.kategoriLabel1 || 'Benar'} / ${s.kategoriLabel2 || 'Salah'}`]);
-    baris.push(['Soal', s.rumusanSoal]);
-    baris.forEach(([k, v]) => anak.push(para([teks(`${k}: `, { bold: true }), teks(v)])));
-    (
-      [
-        ['A', s.pilihanA],
-        ['B', s.pilihanB],
-        ['C', s.pilihanC],
-        ['D', s.pilihanD],
-        ['E', s.pilihanE],
-      ] as const
-    ).forEach(([h, t]) => {
-      if (t && t !== '-') anak.push(para([teks(`${h}. ${t}`)]));
-    });
-    if (s.pembahasan) anak.push(para([teks('Pembahasan: ', { bold: true }), teks(s.pembahasan)]));
+    if (/^\s*>/.test(t)) {
+      const isi = t.replace(/^\s*>\s?/, '');
+      if (isi) anak.push(para([run(isi, { italics: true })]));
+      return;
+    }
+    const h2 = t.match(/^#\s+(.*)$/);
+    if (h2) {
+      anak.push(new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: h2[1], font: 'Calibri', bold: true })] }));
+      return;
+    }
+    const h3 = t.match(/^##\s+(.*)$/);
+    if (h3) {
+      anak.push(new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 240, after: 80 }, children: [new TextRun({ text: h3[1], font: 'Calibri', bold: true })] }));
+      return;
+    }
+    const kv = t.match(/^([^:：]{1,34}):\s?(.*)$/);
+    if (kv && !/^[A-E]\.\s/.test(t)) {
+      anak.push(para([run(`${kv[1]}: `, { bold: true }), run(kv[2])]));
+      return;
+    }
+    anak.push(para([run(t)]));
   });
 
   const doc = new Document({
     creator: 'Kisi-Kisi & Kartu Soal',
-    title: 'Template Soal',
+    title: judulDokumen,
     sections: [{ properties: {}, children: anak }],
   });
 

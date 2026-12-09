@@ -151,15 +151,15 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       {/* Sudah punya Excel */}
       <section className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-extrabold text-slate-900 text-sm">Sudah punya file Excel?</h2>
-          <p className="text-sm text-slate-600">Impor sekaligus identitas, data master, dan soal. Template tersedia.</p>
+          <h2 className="font-extrabold text-slate-900 text-sm">Sudah punya file soal?</h2>
+          <p className="text-sm text-slate-600">Satu file Excel, Word, atau teks mengisi identitas, CP, ATP, dan soal sekaligus. Template tersedia.</p>
         </div>
         <button
           onClick={onOpenImpor}
           className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 min-h-11"
         >
           <FileSpreadsheet className="w-4 h-4" />
-          <span>Impor / Ekspor Excel</span>
+          <span>Impor / Ekspor</span>
         </button>
       </section>
 

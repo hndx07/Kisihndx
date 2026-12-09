@@ -78,6 +78,15 @@ export interface DataMasterItem {
   tingkatKesukaran: 'Mudah' | 'Sedang' | 'HOTS / Sukar';
 }
 
+/** Data hasil membaca satu file impor (Excel, Word, teks, atau cadangan JSON). */
+export interface DataImpor {
+  identitas?: Partial<IdentitasSekolahGuru>;
+  masterList?: DataMasterItem[];
+  soalList?: DataSoalItem[];
+}
+
+export type ModeImpor = 'tambah' | 'ganti';
+
 export type MediaType = 'none' | 'image' | 'audio' | 'video' | 'embed';
 
 export interface DataSoalItem {
