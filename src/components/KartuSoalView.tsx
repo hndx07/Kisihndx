@@ -5,7 +5,7 @@ import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation
 import { KurikulumMerdekaLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
 import { KopDokumenResmi } from './KopDokumenResmi';
-import { ArrowLeft, Printer, ChevronLeft, ChevronRight, Upload, Sparkles, CheckSquare, Layers } from 'lucide-react';
+import { Printer, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface KartuSoalViewProps {
   identitas: IdentitasSekolahGuru;
@@ -13,8 +13,6 @@ interface KartuSoalViewProps {
   soalList: DataSoalItem[];
   currentSoalNo: number;
   onSelectSoalNo: (no: number) => void;
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
   validationData: KartuSoalValidation;
   onUpdateValidation: (no: number, val: Partial<KartuSoalValidation[number]>) => void;
 }
@@ -25,8 +23,6 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
   soalList,
   currentSoalNo,
   onSelectSoalNo,
-  onBackToMenu,
-  onOpenUpload,
   validationData,
   onUpdateValidation,
 }) => {
@@ -455,86 +451,54 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Controls (Hidden during print) */}
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight">
-              KARTU SOAL RESMI ({identitas.namaJenjangTesLengkap})
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Format standar Kurikulum Merdeka & Analisis Butir Soal
-            </p>
-          </div>
+      {/* Kontrol (tidak ikut tercetak) */}
+      <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div>
+          <h2 className="text-base font-black text-slate-900">Kartu Soal</h2>
+          <p className="text-sm text-slate-600">Pilih nomor soal, lalu cetak satu kartu atau semuanya.</p>
         </div>
 
-        {/* Navigator & Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Quick Navigator 1 to 50 */}
-          <div className="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-300">
-            <button
-              onClick={() => onSelectSoalNo(Math.max(1, currentSoalNo - 1))}
-              disabled={currentSoalNo <= 1}
-              className="p-1 hover:bg-white rounded text-slate-700 disabled:opacity-30 cursor-pointer"
-              title="Soal Sebelumnya"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-xs font-black px-2 text-slate-800">
-              Soal {currentSoalNo} / {soalList.length}
-            </span>
-            <button
-              onClick={() => onSelectSoalNo(Math.min(soalList.length, currentSoalNo + 1))}
-              disabled={currentSoalNo >= soalList.length}
-              className="p-1 hover:bg-white rounded text-slate-700 disabled:opacity-30 cursor-pointer"
-              title="Soal Berikutnya"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Jump to specific number dropdown */}
+        <div className="space-y-2">
           <select
             value={currentSoalNo}
             onChange={(e) => onSelectSoalNo(Number(e.target.value))}
-            className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-700"
+            aria-label="Pilih nomor soal"
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-sm font-bold text-slate-800 min-h-11"
           >
-            {soalList.map(s => (
+            {soalList.map((s) => (
               <option key={s.no} value={s.no}>
-                No. {s.no} (Kunci {s.kunci})
+                Soal {s.no} dari {soalList.length} (kunci {s.kunci})
               </option>
             ))}
           </select>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => onSelectSoalNo(Math.max(1, currentSoalNo - 1))}
+              disabled={currentSoalNo <= 1}
+              className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-800 disabled:opacity-40 flex items-center justify-center gap-1 min-h-11"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Sebelumnya</span>
+            </button>
+            <button
+              onClick={() => onSelectSoalNo(Math.min(soalList.length, currentSoalNo + 1))}
+              disabled={currentSoalNo >= soalList.length}
+              className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-800 disabled:opacity-40 flex items-center justify-center gap-1 min-h-11"
+            >
+              <span>Berikutnya</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
 
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload</span>
-          </button>
-
-          <button
-            onClick={() => handlePrint(false)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button onClick={() => handlePrint(false)} className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-3 rounded-xl flex items-center justify-center gap-2 min-h-12">
             <Printer className="w-4 h-4" />
             <span>Cetak Kartu Ini</span>
           </button>
-
-          <button
-            onClick={() => handlePrint(true)}
-            className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-amber-400" />
-            <span>Cetak Semua (1 - {soalList.length})</span>
+          <button onClick={() => handlePrint(true)} className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm px-4 py-3 rounded-xl flex items-center justify-center gap-2 min-h-12">
+            <Printer className="w-4 h-4" />
+            <span>Cetak Semua ({soalList.length} Kartu)</span>
           </button>
         </div>
       </div>

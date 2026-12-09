@@ -5,73 +5,35 @@ import { IdentitasSekolahGuru, DataSoalItem } from '../types';
 import { KurikulumMerdekaLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
 import { KopDokumenResmi } from './KopDokumenResmi';
-import { ArrowLeft, Printer, Upload, FileSpreadsheet, KeyRound, CheckCircle2 } from 'lucide-react';
-import { exportToExcel } from '../utils/excelHelper';
+import { Printer } from 'lucide-react';
 
 interface LampiranKisiKisiViewProps {
   identitas: IdentitasSekolahGuru;
   soalList: DataSoalItem[];
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
 }
 
 export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
   identitas,
   soalList,
-  onBackToMenu,
-  onOpenUpload,
 }) => {
   const [showKeyTable, setShowKeyTable] = useState(true);
 
   return (
     <div className="space-y-4">
-      {/* Top Action Controls (hidden on print) */}
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight">
-              LAMPIRAN NASKAH BUTIR SOAL & KUNCI ({identitas.namaJenjangTesLengkap})
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Format instrumen butir soal lengkap dengan opsi jawaban dan kunci penskoran
-            </p>
-          </div>
+      {/* Pengaturan cetak (tidak ikut tercetak) */}
+      <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div>
+          <h2 className="text-base font-black text-slate-900">Lampiran Naskah Soal & Kunci</h2>
+          <p className="text-sm text-slate-600">Instrumen butir soal lengkap dengan kunci dan penskoran. Kertas otomatis lanskap.</p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setShowKeyTable(!showKeyTable)}
-            className={`px-3 py-2 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 ${
-              showKeyTable ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-slate-100 border-slate-300 text-slate-700'
-            }`}
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            <span>{showKeyTable ? 'Tampilkan Rekap Kunci' : 'Sembunyikan Rekap Kunci'}</span>
-          </button>
-
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload</span>
-          </button>
-
-          <button
-            onClick={() => window.print()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Naskah Instrumen</span>
-          </button>
-        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer min-h-10">
+          <input type="checkbox" checked={showKeyTable} onChange={(e) => setShowKeyTable(e.target.checked)} className="w-5 h-5 accent-blue-600" />
+          <span>Tampilkan rekap kunci jawaban</span>
+        </label>
+        <button onClick={() => window.print()} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-6 py-3 rounded-xl flex items-center justify-center gap-2 min-h-12">
+          <Printer className="w-4 h-4" />
+          <span>Cetak Lampiran</span>
+        </button>
       </div>
 
       {/* Official Lampiran Document (Matches Page 13) */}

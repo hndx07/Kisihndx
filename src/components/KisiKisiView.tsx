@@ -4,23 +4,18 @@ import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem } from '../types';
 import { KurikulumMerdekaLogo, DeepLearningLogo } from './Logos';
 import { KopDokumenResmi } from './KopDokumenResmi';
-import { ArrowLeft, Printer, Upload, FileSpreadsheet, Eye, Layers } from 'lucide-react';
-import { exportToExcel } from '../utils/excelHelper';
+import { Printer } from 'lucide-react';
 
 interface KisiKisiViewProps {
   identitas: IdentitasSekolahGuru;
   masterList: DataMasterItem[];
   soalList: DataSoalItem[];
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
 }
 
 export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
   identitas,
   masterList,
   soalList,
-  onBackToMenu,
-  onOpenUpload,
 }) => {
   const [viewMode, setViewMode] = useState<'itemized' | 'grouped'>('grouped');
 
@@ -87,70 +82,24 @@ export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Action Controls (hidden on print) */}
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight">
-              KISI-KISI PENULISAN SOAL ({identitas.namaJenjangTesLengkap})
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Format baku Kurikulum Merdeka & Pendekatan Deep Learning
-            </p>
-          </div>
+      {/* Pengaturan cetak (tidak ikut tercetak) */}
+      <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div>
+          <h2 className="text-base font-black text-slate-900">Kisi-Kisi Penulisan Soal</h2>
+          <p className="text-sm text-slate-600">Pilih tampilan tabel, lalu cetak. Kertas otomatis lanskap.</p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-700">
-            <button
-              onClick={() => setViewMode('grouped')}
-              className={`px-3 py-1 rounded-md transition-colors ${
-                viewMode === 'grouped' ? 'bg-white text-blue-700 shadow-2xs' : 'hover:bg-slate-200'
-              }`}
-            >
-              Mode Ringkas (Rentang Soal)
-            </button>
-            <button
-              onClick={() => setViewMode('itemized')}
-              className={`px-3 py-1 rounded-md transition-colors ${
-                viewMode === 'itemized' ? 'bg-white text-blue-700 shadow-2xs' : 'hover:bg-slate-200'
-              }`}
-            >
-              Mode Lengkap (Per Butir 1-50)
-            </button>
-          </div>
-
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+          <button onClick={() => setViewMode('grouped')} className={`py-2.5 rounded-lg text-sm font-bold min-h-11 ${viewMode === 'grouped' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:bg-slate-200'}`}>
+            Ringkas (per rentang soal)
           </button>
-
-          <button
-            onClick={() => exportToExcel(identitas, masterList, soalList)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Ekspor Excel</span>
-          </button>
-
-          <button
-            onClick={() => window.print()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Kisi-Kisi</span>
+          <button onClick={() => setViewMode('itemized')} className={`py-2.5 rounded-lg text-sm font-bold min-h-11 ${viewMode === 'itemized' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:bg-slate-200'}`}>
+            Lengkap (per butir soal)
           </button>
         </div>
+        <button onClick={() => window.print()} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-6 py-3 rounded-xl flex items-center justify-center gap-2 min-h-12">
+          <Printer className="w-4 h-4" />
+          <span>Cetak Kisi-Kisi</span>
+        </button>
       </div>
 
       {/* Official Kisi-Kisi Document (Matches Page 12) */}

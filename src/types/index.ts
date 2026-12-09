@@ -113,13 +113,11 @@ export interface KartuSoalValidation {
   };
 }
 
-export type ActiveTab = 
-  | 'menu'
+export type ActiveTab =
+  | 'beranda'
   | 'identitas'
   | 'master'
   | 'soal'
-  | 'kartu'
-  | 'kisi'
-  | 'lampiran'
-  | 'cetak'
-  | 'media';
+  | 'cetak';
+
+export type CetakTab = 'naskah' | 'kartu' | 'kisi' | 'lampiran';
