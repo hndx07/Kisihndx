@@ -22,7 +22,6 @@ import { buatPromptSoalAI, FormatKeluaranAI, URL_CLAUDE_AI } from '../utils/prom
 interface TambahSoalFloatingProps {
   jumlahSoal: number;
   /** Sembunyikan tombol saat formulir edit sedang terbuka agar tidak menutupi tombol Simpan */
-  sembunyi?: boolean;
   mapel?: string;
   kelas?: string;
   jenjang?: string;
@@ -77,7 +76,6 @@ const Langkah: React.FC<{ n: number; judul: string; children: React.ReactNode }>
 
 export const TambahSoalFloating: React.FC<TambahSoalFloatingProps> = ({
   jumlahSoal,
-  sembunyi,
   mapel,
   kelas,
   jenjang,
@@ -215,42 +213,19 @@ export const TambahSoalFloating: React.FC<TambahSoalFloatingProps> = ({
   const tombolUnduh = 'flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-sm rounded-xl min-h-11';
 
   return (
-    <>
-      {!buka && !sembunyi && (
-        <button
-          type="button"
-          onClick={() => setBuka(true)}
-          aria-label="Tambah soal"
-          className="print:hidden fixed z-30 right-3 md:right-6 bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] md:bottom-6 flex items-center gap-2 bg-obsidian hover:bg-obsidian-panel text-white font-black text-sm pl-4 pr-5 py-3 rounded-full shadow-xl border border-sky/50 min-h-12"
-        >
-          <Plus className="w-5 h-5 text-sky" />
-          <span>Tambah Soal</span>
-        </button>
-      )}
+    <div className="print:hidden space-y-3">
+      <button
+        type="button"
+        onClick={() => setBuka((v) => !v)}
+        aria-expanded={buka}
+        className="w-full sm:w-auto flex items-center justify-center gap-2 bg-obsidian hover:bg-obsidian-panel text-white font-black text-sm pl-4 pr-5 py-3 rounded-full shadow-md border border-sky/50 min-h-12"
+      >
+        {buka ? <X className="w-5 h-5 text-sky" /> : <Plus className="w-5 h-5 text-sky" />}
+        <span>{buka ? 'Tutup' : 'Tambah Soal'}</span>
+      </button>
 
       {buka && (
-        <>
-          <div className="print:hidden fixed inset-0 z-30 bg-slate-900/30" onClick={tutup} aria-hidden="true" />
-          <div
-            role="dialog"
-            aria-label="Tambah soal"
-            className="print:hidden fixed z-40 inset-x-3 bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] md:inset-x-auto md:right-6 md:bottom-6 md:w-[30rem] max-h-[calc(100dvh-7.5rem)] md:max-h-[calc(100dvh-3rem)] flex flex-col bg-white border border-line rounded-2xl shadow-2xl overflow-hidden"
-          >
-            <div className="px-4 py-3 bg-obsidian text-white flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-black text-base leading-tight">Tambah Soal</h3>
-                <p className="text-xs text-slate-400">Sekarang ada {jumlahSoal} soal</p>
-              </div>
-              <button
-                type="button"
-                onClick={tutup}
-                aria-label="Tutup"
-                className="w-9 h-9 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <div role="region" aria-label="Tambah soal" className="bg-white border border-line rounded-2xl shadow-lg overflow-hidden">
             <div className="grid grid-cols-3 bg-slate-50 border-b border-slate-200">
               <button type="button" onClick={() => setTab('ketik')} className={tabCls('ketik')}>
                 Ketik Sendiri
@@ -263,7 +238,7 @@ export const TambahSoalFloating: React.FC<TambahSoalFloatingProps> = ({
               </button>
             </div>
 
-            <div className="p-4 overflow-y-auto space-y-4 flex-1">
+            <div className="p-4 space-y-4">
               {/* ============ KETIK SENDIRI ============ */}
               {tab === 'ketik' && (
                 <div className="space-y-3">
@@ -690,9 +665,8 @@ export const TambahSoalFloating: React.FC<TambahSoalFloatingProps> = ({
                 </div>
               )}
             </div>
-          </div>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 };

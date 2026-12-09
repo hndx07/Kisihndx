@@ -624,10 +624,19 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
         <div>
           <h1 className="text-lg font-black text-slate-900">3. Data Soal</h1>
           <p className="text-sm text-slate-600">
-            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video. Tombol <strong>Tambah Soal</strong> ada di pojok kanan bawah.
+            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video.
           </p>
         </div>
       </div>
+
+      <TambahSoalFloating
+        jumlahSoal={soalList.length}
+        mapel={mapel}
+        kelas={kelas}
+        jenjang={jenjang}
+        onTambahManual={handleAddQuestion}
+        onImpor={handleImpor}
+      />
 
       {/* Cari & saring */}
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
@@ -720,16 +729,6 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
           );
         })}
       </div>
-
-      <TambahSoalFloating
-        jumlahSoal={soalList.length}
-        sembunyi={editingNo !== null}
-        mapel={mapel}
-        kelas={kelas}
-        jenjang={jenjang}
-        onTambahManual={handleAddQuestion}
-        onImpor={handleImpor}
-      />
     </div>
   );
 };
