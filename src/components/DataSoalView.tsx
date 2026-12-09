@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ActiveTab, DataSoalItem, TipePilihanGanda, MediaType } from '../types';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
 import { Search, Trash2, Edit3, Check, Image as ImageIcon, Upload, Plus, X, FileSpreadsheet } from 'lucide-react';
@@ -247,7 +248,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
 
   const editorPanel = (
     <div
-      className="print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs sm:p-4"
+      className="print:hidden fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs sm:p-4 overscroll-contain"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) tutupEditor();
       }}
@@ -256,7 +257,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? 'Tambah soal baru' : `Edit butir soal nomor ${editingNo}`}
-        className="bg-white w-full sm:max-w-3xl max-h-[94vh] sm:max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl border border-amber-300 overflow-hidden"
+        className="bg-white w-full sm:max-w-3xl max-h-[94dvh] sm:max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl border border-amber-300 overflow-hidden"
       >
           <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-amber-50 border-b-2 border-amber-300">
             <div className="flex items-center gap-2 min-w-0">
@@ -653,7 +654,10 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
           </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 px-3 sm:px-4 py-3 bg-amber-50 border-t border-amber-200">
+          <div
+            className="flex items-center justify-end gap-2 px-3 sm:px-4 py-3 bg-amber-50 border-t border-amber-200"
+            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+          >
             <button
               type="button"
               onClick={tutupEditor}
@@ -828,7 +832,8 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
       </div>
 
       {/* Kartu mengambang untuk tambah / edit soal */}
-      {editingNo !== null && editorPanel}
+      {/* Dirender ke <body> agar tidak tertutup header, menu bawah, atau notifikasi di mode/ukuran layar apa pun */}
+      {editingNo !== null && createPortal(editorPanel, document.body)}
     </div>
   );
 };

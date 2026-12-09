@@ -79,18 +79,47 @@ export function App() {
   useEffect(() => { simpanLokal('kumer_soalList', soalList); }, [soalList]);
   useEffect(() => { simpanLokal('kumer_validationData', validationData); }, [validationData]);
 
+  // Halaman donasi memakai riwayat browser: tombol/gestur kembali dari donasi menuju Beranda, bukan menutup situs.
+  const tabTujuanRef = useRef<ActiveTab | null>(null);
+  const URL_DASAR = () => window.location.pathname + window.location.search;
+
+  // Tautan langsung (#donasi): sisipkan Beranda di bawahnya agar gestur kembali tidak keluar dari situs
+  useEffect(() => {
+    if (window.location.hash === '#donasi' && !window.history.state?.donasi) {
+      window.history.replaceState(null, '', URL_DASAR());
+      window.history.pushState({ donasi: true }, '', '#donasi');
+    }
+  }, []);
+
   // Pindah halaman selalu mulai dari atas
   const pindah = (tab: ActiveTab) => {
+    if (tab === 'donasi') {
+      if (activeTab !== 'donasi') window.history.pushState({ donasi: true }, '', '#donasi');
+    } else if (activeTab === 'donasi' && window.history.state?.donasi) {
+      // Keluar dari donasi = mundur satu langkah riwayat; tujuan diterapkan di handler popstate
+      tabTujuanRef.current = tab;
+      window.history.back();
+      return;
+    } else if (window.location.hash) {
+      window.history.replaceState(null, '', URL_DASAR());
+    }
     setActiveTab(tab);
-    window.history.replaceState(null, '', tab === 'donasi' ? '#donasi' : window.location.pathname + window.location.search);
     window.scrollTo({ top: 0 });
   };
 
-  // Tautan langsung ke halaman donasi (#donasi) tetap berfungsi saat hash berubah
+  // Gestur/tombol kembali dan perubahan #donasi di bilah alamat
   useEffect(() => {
-    const onHash = () => setActiveTab((prev) => (window.location.hash === '#donasi' ? 'donasi' : prev === 'donasi' ? 'beranda' : prev));
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    const onPop = () => {
+      const tujuan = tabTujuanRef.current;
+      tabTujuanRef.current = null;
+      setActiveTab((prev) => {
+        if (window.location.hash === '#donasi') return 'donasi';
+        return tujuan ?? (prev === 'donasi' ? 'beranda' : prev);
+      });
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   // Satu pintu untuk semua impor (Excel, Word, teks, JSON). Identitas digabung, sedangkan soal dan
