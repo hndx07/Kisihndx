@@ -232,7 +232,15 @@ export function App() {
         {activeTab === 'master' && (
           <DataMasterView masterList={masterList} onUpdateMasterList={handleUpdateMasterList} />
         )}
-        {activeTab === 'soal' && <DataSoalView soalList={soalList} onUpdateSoalList={handleUpdateSoalList} />}
+        {activeTab === 'soal' && (
+          <DataSoalView
+            soalList={soalList}
+            onUpdateSoalList={handleUpdateSoalList}
+            mapel={identitas.mataPelajaran}
+            kelas={identitas.kelas}
+            jenjang={identitas.jenjangSekolah}
+          />
+        )}
         {activeTab === 'donasi' && <DonasiView onBack={() => pindah('beranda')} />}
         {activeTab === 'cetak' && (
           <CetakView

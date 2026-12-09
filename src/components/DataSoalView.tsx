@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DataSoalItem, TipePilihanGanda, MediaType } from '../types';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
-import { Search, Plus, Trash2, Edit3, Check, Image as ImageIcon, Upload } from 'lucide-react';
+import { Search, Trash2, Edit3, Check, Image as ImageIcon, Upload } from 'lucide-react';
+import { TambahSoalFloating } from './TambahSoalFloating';
 
 interface DataSoalViewProps {
   soalList: DataSoalItem[];
   onUpdateSoalList: (newList: DataSoalItem[]) => void;
+  mapel?: string;
+  kelas?: string;
+  jenjang?: string;
 }
 
-export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSoalList }) => {
+export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSoalList, mapel, kelas, jenjang }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterKunci, setFilterKunci] = useState<string>('ALL');
@@ -129,6 +133,18 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
     setFilterType('ALL');
     onUpdateSoalList([...soalList, newItem]);
     handleStartEdit(newItem);
+  };
+
+  // Hasil impor (Markdown / Word / Excel): ditambahkan di akhir daftar atau menggantikan semua soal, lalu dinomori ulang
+  const handleImpor = (items: DataSoalItem[], mode: 'tambah' | 'ganti') => {
+    const dasar = mode === 'ganti' ? [] : soalList;
+    const gabung = [...dasar, ...items].map((s, i) => ({ ...s, no: i + 1 }));
+    setSearchTerm('');
+    setFilterType('ALL');
+    setFilterKunci('ALL');
+    setEditingNo(null);
+    setEditBuffer({});
+    onUpdateSoalList(gabung);
   };
 
   const handleDeleteQuestion = (no: number) => {
@@ -608,26 +624,8 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
         <div>
           <h1 className="text-lg font-black text-slate-900">3. Data Soal</h1>
           <p className="text-sm text-slate-600">
-            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video.
+            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video. Tombol <strong>Tambah Soal</strong> ada di pojok kanan bawah.
           </p>
-        </div>
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded-2xl p-3">
-        <p className="text-sm font-bold text-slate-700 mb-2">Tambah soal baru:</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button onClick={() => handleAddQuestion('PG_SEDERHANA')} className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
-            <Plus className="w-4 h-4" />
-            <span>Pilihan Ganda (A-E)</span>
-          </button>
-          <button onClick={() => handleAddQuestion('PGK_MCMA')} className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
-            <Plus className="w-4 h-4" />
-            <span>PG Kompleks (MCMA)</span>
-          </button>
-          <button onClick={() => handleAddQuestion('PGK_KATEGORI')} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
-            <Plus className="w-4 h-4" />
-            <span>Benar / Salah</span>
-          </button>
         </div>
       </div>
 
@@ -722,6 +720,16 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSo
           );
         })}
       </div>
+
+      <TambahSoalFloating
+        jumlahSoal={soalList.length}
+        sembunyi={editingNo !== null}
+        mapel={mapel}
+        kelas={kelas}
+        jenjang={jenjang}
+        onTambahManual={handleAddQuestion}
+        onImpor={handleImpor}
+      />
     </div>
   );
 };

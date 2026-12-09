@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { CONTOH_SOAL } from './soalFormat';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, JenjangTes, LevelKognitif, DeepLearningDimension, TipePilihanGanda, MediaType } from '../types';
 
 export function exportToExcel(
@@ -158,6 +159,73 @@ export function exportToExcel(
 
 export function downloadTemplateExcel(identitas: IdentitasSekolahGuru, masterList: DataMasterItem[], soalList: DataSoalItem[]) {
   exportToExcel(identitas, masterList, soalList, 'TEMPLATE_KISI_KARTU_SOAL_TKA_KUMER.xlsx');
+}
+
+/** Template Excel khusus soal: sheet DATA SOAL berisi 3 contoh (PG, MCMA, Benar/Salah) + sheet PETUNJUK. */
+export function downloadTemplateSoalExcel() {
+  const wb = XLSX.utils.book_new();
+  const header = [
+    'No. Soal',
+    'Bentuk Soal',
+    'Kunci Jawaban',
+    'Rumusan Butir Soal',
+    'Pilihan A / Pernyataan 1',
+    'Pilihan B / Pernyataan 2',
+    'Pilihan C / Pernyataan 3',
+    'Pilihan D / Pernyataan 4',
+    'Pilihan E / Pernyataan 5',
+    'Kategori Respon (Kolom 1 / Kolom 2)',
+    'Tipe Media (Gambar/Audio/Video/Embed)',
+    'URL / Embed Code Media',
+    'Keterangan Media (Caption)',
+    'Skor',
+    'Pembahasan / Dimensi',
+  ];
+  const rows: any[][] = [header];
+  CONTOH_SOAL.forEach((s) => {
+    const bentuk =
+      s.tipeSoal === 'PGK_MCMA'
+        ? 'PG Kompleks MCMA (5 Pernyataan)'
+        : s.tipeSoal === 'PGK_KATEGORI'
+        ? 'PG Kompleks Kategori (3 Pernyataan)'
+        : 'PG Sederhana (Option A-E)';
+    rows.push([
+      s.no,
+      bentuk,
+      s.kunci,
+      s.rumusanSoal,
+      s.pilihanA,
+      s.pilihanB,
+      s.pilihanC,
+      s.pilihanD === '-' ? '' : s.pilihanD,
+      s.pilihanE === '-' ? '' : s.pilihanE || '',
+      s.tipeSoal === 'PGK_KATEGORI' ? `${s.kategoriLabel1 || 'Benar'} / ${s.kategoriLabel2 || 'Salah'}` : '-',
+      'none',
+      '',
+      '',
+      s.skor,
+      s.pembahasan || '',
+    ]);
+  });
+  const wsSoal = XLSX.utils.aoa_to_sheet(rows);
+  wsSoal['!cols'] = [8, 34, 20, 60, 28, 28, 28, 28, 28, 22, 16, 30, 24, 8, 40].map((w) => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, wsSoal, 'DATA SOAL');
+
+  const petunjuk = [
+    ['PETUNJUK PENGISIAN (hapus 3 baris contoh di sheet DATA SOAL, lalu isi soal Anda)', ''],
+    ['Satu baris', 'Satu soal. Jangan mengubah judul kolom di baris pertama.'],
+    ['Bentuk Soal', 'Tulis salah satu: PG Sederhana (Option A-E) / PG Kompleks MCMA (5 Pernyataan) / PG Kompleks Kategori (3 Pernyataan)'],
+    ['Kunci Jawaban', 'PG: satu huruf (B). MCMA: beberapa huruf (A, C, E). Kategori: urut per pernyataan (Benar, Salah, Benar)'],
+    ['Pilihan A - E', 'PG dan MCMA: isi A sampai E. Kategori: isi A, B, C saja (D dan E kosong).'],
+    ['Skor', 'Angka. Bila kosong: PG = 2, bentuk lain = 3.'],
+    ['Media', 'Opsional. Tipe: gambar / audio / video. Isi kolom URL dengan alamat https://...'],
+    ['Simpan', 'Simpan sebagai .xlsx lalu unggah lewat tombol Tambah Soal > Impor.'],
+  ];
+  const wsP = XLSX.utils.aoa_to_sheet(petunjuk);
+  wsP['!cols'] = [{ wch: 20 }, { wch: 100 }];
+  XLSX.utils.book_append_sheet(wb, wsP, 'PETUNJUK');
+
+  XLSX.writeFile(wb, 'TEMPLATE_SOAL_KISI_KARTU.xlsx');
 }
 
 export async function parseExcelFile(file: File): Promise<{
