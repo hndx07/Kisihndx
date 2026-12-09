@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Upload,
   FileSpreadsheet,
@@ -114,6 +115,16 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
+
+  // Halaman di belakang tidak ikut bergulir saat jendela terbuka
+  useEffect(() => {
+    if (!isOpen) return;
+    const awal = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = awal;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -239,13 +250,13 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
     'flex items-center justify-center gap-1.5 px-3 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-sm rounded-xl min-h-11';
   const inputAngka = 'mt-1 w-full p-2.5 border border-slate-300 rounded-lg text-sm font-bold';
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overscroll-contain bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Impor dan ekspor data"
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh]"
       >
         {/* Header */}
         <div className="px-4 sm:px-6 py-4 bg-obsidian text-white flex items-center justify-between gap-3">
@@ -648,6 +659,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

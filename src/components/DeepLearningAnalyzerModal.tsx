@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { DataMasterItem, DataSoalItem } from '../types';
 import { X, CheckCircle2, BookOpen, Heart, Brain } from 'lucide-react';
 
@@ -15,6 +16,16 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   masterList,
   soalList,
 }) => {
+  // Halaman di belakang tidak ikut bergulir saat jendela terbuka
+  useEffect(() => {
+    if (!isOpen) return;
+    const awal = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = awal;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // Compute distribution
@@ -27,9 +38,9 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   const l2Mots = masterList.filter(m => m.levelKognitif === 'L2 (MOTS)').length;
   const l3Hots = masterList.filter(m => m.levelKognitif === 'L3 (HOTS)').length;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overscroll-contain bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Header */}
         <div className="px-6 py-4 bg-obsidian text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -173,6 +184,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
