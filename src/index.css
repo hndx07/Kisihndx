@@ -155,4 +155,19 @@
     transform-origin: top left;
     box-sizing: border-box;
   }
+
+  /* Pemutar interaktif tidak ikut tercetak (hasilnya kotak kosong yang menabrak teks) */
+  iframe,
+  video,
+  audio,
+  embed,
+  object {
+    display: none !important;
+  }
+
+  /* Gambar stimulus tidak boleh meluber dan tidak terbelah halaman */
+  img {
+    max-width: 100% !important;
+    break-inside: avoid;
+  }
 }

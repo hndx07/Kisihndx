@@ -30,8 +30,20 @@ export const MediaStimulusRenderer: React.FC<MediaStimulusRendererProps> = ({
 
   const isYouTube = mediaUrl ? getYouTubeEmbedUrl(mediaUrl) : null;
 
-  // Tautan YouTube yang tipenya terlanjur "gambar" diperlakukan sebagai video
-  const mediaType = mediaTypeAsli === 'image' && isYouTube && !embedCode ? 'video' : mediaTypeAsli;
+  // ID video YouTube dari tautan ATAU dari kode embed (youtube / youtube-nocookie)
+  const ytMatch = `${mediaUrl || ''} ${embedCode || ''}`.match(
+    /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  const youtubeId = ytMatch ? ytMatch[1] : null;
+  const hasPlayerTag = !!embedCode && /<(iframe|video|embed|object)/i.test(embedCode);
+
+  // Embed pemutar video yang terlanjur bertipe gambar/embed diperlakukan sebagai video
+  const mediaType =
+    (mediaTypeAsli === 'image' || mediaTypeAsli === 'embed') && (youtubeId || hasPlayerTag) && (embedCode || isYouTube)
+      ? 'video'
+      : mediaTypeAsli === 'image' && isYouTube && !embedCode
+      ? 'video'
+      : mediaTypeAsli;
 
   // If no media is defined, don't render anything
   if (!mediaType || mediaType === 'none' || (!mediaUrl && !embedCode)) {
@@ -133,10 +145,31 @@ export const MediaStimulusRenderer: React.FC<MediaStimulusRendererProps> = ({
             ) : null}
           </div>
 
-          {/* On Print: Clean Video Badge on Exam Paper */}
-          <div className="hidden print:flex items-center justify-center gap-1.5 py-1 px-3 border border-slate-700 rounded bg-slate-50 text-[10px] font-bold text-slate-900 my-1 mx-auto max-w-sm">
-            <Film className="w-3.5 h-3.5 shrink-0" />
-            <span>[ 🎬 Stimulus Video: {mediaCaption || `Video Soal No. ${soal.no}`} ]</span>
+          {/* On Print: pratinjau video (thumbnail + keterangan), tanpa iframe agar tidak menabrak teks */}
+          <div className="hidden print:block mx-auto my-1 border border-black text-center break-inside-avoid" style={{ width: '230px' }}>
+            {youtubeId && (
+              <div style={{ position: 'relative', width: '100%', height: '130px', overflow: 'hidden' }}>
+                <img
+                  src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
+                  alt={mediaCaption || `Pratinjau video soal ${soal.no}`}
+                  style={{ width: '100%', height: '130px', objectFit: 'cover', display: 'block' }}
+                />
+                <svg
+                  width="40" height="40" viewBox="0 0 40 40"
+                  style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: '-20px', marginTop: '-20px' }}
+                >
+                  <circle cx="20" cy="20" r="19" fill="#ffffff" fillOpacity="0.9" stroke="#000000" strokeWidth="1.5" />
+                  <polygon points="15,10 15,30 31,20" fill="#000000" />
+                </svg>
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-1 py-0.5 px-1 text-[9.5px] font-bold leading-tight" style={{ borderTop: youtubeId ? '1px solid #000' : 'none' }}>
+              <Film className="w-3 h-3 shrink-0" />
+              <span>Stimulus Video: {mediaCaption || `Video Soal No. ${soal.no}`}</span>
+            </div>
+            {youtubeId && (
+              <div className="px-1 pb-0.5 text-[8.5px] leading-tight break-all">https://youtu.be/{youtubeId}</div>
+            )}
           </div>
 
           {mediaCaption && (
