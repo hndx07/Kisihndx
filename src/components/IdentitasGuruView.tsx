@@ -4,6 +4,7 @@ import { KopDokumenResmi } from './KopDokumenResmi';
 import { resolveNomor, PILIHAN_LABEL_NOMOR } from '../utils/nomorPegawai';
 import { identitasSekolahKosong, PRESET_SEKOLAH, SCHOOL_FIELDS } from '../data/defaultData';
 import { DAFTAR_JENJANG, kelasUntukJenjang, faseUntukKelas, labelKompetensi, placeholderKompetensi } from '../utils/jenjang';
+import { OPSI_BENTUK_TES, formatBentukTes, parseBentukTes } from '../utils/bentukTes';
 import { Check, Trash2, ImagePlus } from 'lucide-react';
 
 interface IdentitasGuruViewProps {
@@ -550,23 +551,43 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             </div>
           </div>
 
-          {/* Row: Bentuk Tes & Alokasi Waktu */}
+          {/* Row: Bentuk Tes (boleh campuran) */}
           <div className="grid grid-cols-1 md:grid-cols-3 p-3 bg-slate-50/50 hover:bg-blue-50/30 transition-colors">
-            <label className="font-bold text-slate-800 self-center">Bentuk Tes & Jumlah Soal</label>
-            <div className="md:col-span-2 grid grid-cols-3 gap-2">
-              <select
-                aria-label="Bentuk tes"
-                value={formData.bentukTes}
-                onChange={(e) => handleChange('bentukTes', e.target.value)}
-                className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
-              >
-                <option value="">— Bentuk tes —</option>
-                <option value="Pilihan Ganda">Pilihan Ganda</option>
-                <option value="Pilihan Ganda Kompleks">Pilihan Ganda Kompleks</option>
-                <option value="Uraian / Essay">Uraian / Essay</option>
-                <option value="Menjodohkan">Menjodohkan</option>
-              </select>
+            <label className="font-bold text-slate-800 self-start pt-1">
+              <span>Bentuk Tes</span>
+              <span className="block text-[10px] text-blue-600 font-normal">Centang lebih dari satu bila tesnya campuran</span>
+            </label>
+            <fieldset className="md:col-span-2">
+              <legend className="sr-only">Bentuk tes</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                {OPSI_BENTUK_TES.map((o) => {
+                  const dipilih = parseBentukTes(formData.bentukTes);
+                  const aktif = dipilih.includes(o);
+                  return (
+                    <label key={o} className="flex items-center gap-2 min-h-9 cursor-pointer text-slate-800 font-medium">
+                      <input
+                        type="checkbox"
+                        checked={aktif}
+                        onChange={() =>
+                          handleChange('bentukTes', formatBentukTes(aktif ? dipilih.filter((d) => d !== o) : [...dipilih, o]))
+                        }
+                        className="w-4 h-4 accent-blue-600"
+                      />
+                      <span>{o}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Tertulis di dokumen: <strong className="text-slate-800">{formData.bentukTes || '—'}</strong>
+              </p>
+            </fieldset>
+          </div>
 
+          {/* Row: Jumlah Soal & Alokasi Waktu */}
+          <div className="grid grid-cols-1 md:grid-cols-3 p-3 bg-white hover:bg-blue-50/30 transition-colors">
+            <label className="font-bold text-slate-800 self-center">Jumlah Soal & Alokasi Waktu</label>
+            <div className="md:col-span-2 grid grid-cols-2 gap-2">
               <input
                 type="number"
                 min={0}
@@ -575,7 +596,6 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 onChange={(e) => handleChange('jumlahSoal', parseInt(e.target.value, 10) || 0)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
-
               <input
                 type="text"
                 value={formData.alokasiWaktu}

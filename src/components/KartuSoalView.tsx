@@ -9,6 +9,7 @@ import { KopDokumenResmi } from './KopDokumenResmi';
 import { Printer, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface KartuSoalViewProps {
+  orientasi?: 'portrait' | 'landscape';
   identitas: IdentitasSekolahGuru;
   masterList: DataMasterItem[];
   soalList: DataSoalItem[];
@@ -19,6 +20,7 @@ interface KartuSoalViewProps {
 }
 
 export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
+  orientasi = 'portrait',
   identitas,
   masterList,
   soalList,
@@ -66,10 +68,10 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
     validatorCatatan: 'Sesuai dengan capaian pembelajaran dan indikator'
   };
 
-  // ---- Paksa setiap kartu soal muat 1 halaman A4 (portrait) ----
+  // ---- Paksa setiap kartu soal muat 1 halaman A4 (portrait atau landscape) ----
   // Area cetak A4 = 210x297 mm dikurangi margin @page (10mm atas/bawah, 12mm kiri/kanan)
-  const PAGE_W_MM = 186;
-  const PAGE_H_MM = 274;
+  const PAGE_W_MM = orientasi === 'landscape' ? 273 : 186;
+  const PAGE_H_MM = orientasi === 'landscape' ? 187 : 274;
   const MM_TO_PX = 96 / 25.4;
 
   const resetFit = useCallback(() => {
@@ -99,7 +101,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
         scale = Math.round((scale - 0.02) * 100) / 100;
       }
     });
-  }, []);
+  }, [PAGE_W_MM, PAGE_H_MM]);
 
   useEffect(() => {
     const mql = window.matchMedia ? window.matchMedia('print') : null;

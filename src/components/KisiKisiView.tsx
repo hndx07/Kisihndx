@@ -87,7 +87,7 @@ export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
       <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
         <div>
           <h2 className="text-base font-black text-slate-900">Kisi-Kisi Penulisan Soal</h2>
-          <p className="text-sm text-slate-600">Pilih tampilan tabel, lalu cetak. Kertas otomatis lanskap.</p>
+          <p className="text-sm text-slate-600">Pilih tampilan tabel, lalu cetak. Arah kertas diatur di bagian atas (otomatis landscape).</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-xl">
           <button onClick={() => setViewMode('grouped')} className={`py-2.5 rounded-lg text-sm font-bold min-h-11 ${viewMode === 'grouped' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:bg-slate-200'}`}>
@@ -104,7 +104,7 @@ export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
       </div>
 
       {/* Official Kisi-Kisi Document (Matches Page 12) */}
-      <div className="print-landscape bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
+      <div className="bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
         {/* 1. Official School Header (KOP RESMI) */}
         <KopDokumenResmi identitas={identitas} className="mb-1.5 print:mb-1" />
 

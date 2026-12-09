@@ -25,7 +25,7 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
       <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
         <div>
           <h2 className="text-base font-black text-slate-900">Lampiran Naskah Soal & Kunci</h2>
-          <p className="text-sm text-slate-600">Instrumen butir soal lengkap dengan kunci dan penskoran. Kertas otomatis lanskap.</p>
+          <p className="text-sm text-slate-600">Instrumen butir soal lengkap dengan kunci dan penskoran. Arah kertas diatur di halaman Cetak (otomatis landscape).</p>
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer min-h-10">
           <input type="checkbox" checked={showKeyTable} onChange={(e) => setShowKeyTable(e.target.checked)} className="w-5 h-5 accent-blue-600" />
@@ -38,7 +38,7 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
       </div>
 
       {/* Official Lampiran Document (Matches Page 13) */}
-      <div className="print-landscape bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
+      <div className="bg-white border-2 border-slate-900 rounded-lg p-5 sm:p-6 shadow-xs text-xs font-sans text-slate-900 max-w-5xl mx-auto print:p-2 print:border-none print:shadow-none">
         {/* 1. Official School Header (KOP RESMI) */}
         <KopDokumenResmi identitas={identitas} className="mb-1.5 print:mb-1" />
 

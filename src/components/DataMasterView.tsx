@@ -1,3 +1,4 @@
+import { OPSI_BENTUK_TES, parseBentukTes } from '../utils/bentukTes';
 import React, { useState, useEffect, useRef } from 'react';
 import { DataMasterItem, DeepLearningDimension, LevelKognitif } from '../types';
 import { Search, Plus, Trash2, Edit3, Check } from 'lucide-react';
@@ -123,7 +124,10 @@ export const DataMasterView: React.FC<DataMasterViewProps> = ({ masterList, onUp
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Bentuk Tes">
-          <input value={buffer.bentukTes || ''} onChange={(e) => setBuffer({ ...buffer, bentukTes: e.target.value })} className={inputCls} />
+          <select value={parseBentukTes(buffer.bentukTes)[0] || ''} onChange={(e) => setBuffer({ ...buffer, bentukTes: e.target.value })} className={inputCls}>
+            <option value="">— Pilih bentuk soal —</option>
+            {OPSI_BENTUK_TES.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
         </Field>
         <Field label="Level Kognitif">
           <select value={buffer.levelKognitif} onChange={(e) => setBuffer({ ...buffer, levelKognitif: e.target.value as LevelKognitif })} className={inputCls}>

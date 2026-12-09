@@ -106,11 +106,6 @@
   margin: 10mm 12mm;
 }
 
-@page landscape-page {
-  size: A4 landscape;
-  margin: 10mm 12mm;
-}
-
 @media print {
   html,
   body,
@@ -184,9 +179,50 @@
     break-inside: avoid;
   }
 
-  /* Kisi-kisi dan lampiran memakai kertas lanskap agar tabel muat */
-  .print-landscape {
-    page: landscape-page;
+  /* Arah kertas diatur dari halaman Cetak (aturan @page disisipkan oleh CetakView).
+     Tabel dibuat rapat di portrait agar semua kolom muat dan teks panjang tidak keluar kertas. */
+  [data-orientasi] table {
+    table-layout: auto;
+  }
+
+  [data-orientasi] th,
+  [data-orientasi] td {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    vertical-align: top;
+  }
+
+  [data-orientasi="portrait"] table {
+    font-size: 8pt !important;
+  }
+
+  [data-orientasi="portrait"] th,
+  [data-orientasi="portrait"] td {
+    padding: 2px 3px !important;
+  }
+
+  [data-orientasi="landscape"] table {
+    font-size: 9pt !important;
+  }
+
+  [data-orientasi="landscape"] th,
+  [data-orientasi="landscape"] td {
+    padding: 3px 4px !important;
+  }
+
+  /* Judul, kop, dan blok tanda tangan tidak terpisah dari isinya */
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
   }
 
   /* Penanda kunci jawaban tanpa warna: tebal dan berbingkai */
@@ -225,10 +261,10 @@
     break-inside: avoid !important;
   }
 
-  /* Kartu soal: setiap kartu tepat 1 halaman A4 portrait (diskala otomatis oleh JS) */
+  /* Kartu soal: setiap kartu tepat 1 halaman A4, portrait atau landscape (diskala otomatis oleh JS) */
   .kartu-page {
-    width: 186mm;
-    height: 274mm;
+    width: var(--page-w, 186mm);
+    height: var(--page-h, 274mm);
     overflow: hidden !important;
     margin: 0 auto !important;
     page-break-after: always;

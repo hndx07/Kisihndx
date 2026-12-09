@@ -42,39 +42,22 @@ export const AppLogo: React.FC<{ className?: string; size?: number }> = ({ class
   );
 };
 
-// Kurikulum Merdeka Official Logo
-export const KurikulumMerdekaLogo: React.FC<{ className?: string; height?: number }> = ({ 
-  className = "h-10", 
-  height = 40 
-}) => {
-  return (
-    <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      <svg width={height * 1.05} height={height} viewBox="0 0 100 95" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Head / Sun (Yellow) */}
-        <circle cx="36" cy="18" r="10" fill="#FBBF24" />
-        {/* Body Arc (Cyan / Teal) */}
-        <path 
-          d="M18 36 C18 36 28 32 44 40 C60 48 70 66 65 85 C61 74 54 62 42 54 C30 46 18 50 18 50 Z" 
-          fill="#06B6D4" 
-        />
-        {/* Dynamic Wing / Arm (Dark Blue) */}
-        <path 
-          d="M32 35 C45 32 68 38 88 56 C75 56 62 50 48 48 C38 46 26 50 26 50 Z" 
-          fill="#1E40AF" 
-        />
-        {/* Lower Swoosh (Deep Blue / Indigo) */}
-        <path 
-          d="M14 62 C26 62 42 70 54 86 C40 82 28 75 14 62 Z" 
-          fill="#3B82F6" 
-        />
-      </svg>
-      <div className="flex flex-col leading-none">
-        <span className="text-[#1E3A8A] font-extrabold text-[15px] tracking-tight">Kurikulum</span>
-        <span className="text-[#0284C7] font-bold text-[13px] tracking-wide">Merdeka</span>
-      </div>
-    </div>
-  );
-};
+// Logo Kurikulum Merdeka (berkas WebP kecil di /public, rasio 440:163)
+export const KurikulumMerdekaLogo: React.FC<{ className?: string; height?: number }> = ({
+  className = '',
+  height = 40,
+}) => (
+  <img
+    src="/logo-kurikulum-merdeka.webp"
+    alt="Logo Kurikulum Merdeka"
+    height={height}
+    width={Math.round((height * 440) / 163)}
+    loading="eager"
+    decoding="async"
+    className={`select-none object-contain shrink-0 ${className}`}
+    style={{ height, width: 'auto' }}
+  />
+);
 
 // Deep Learning Kemendikdasmen Emblem
 export const DeepLearningLogo: React.FC<{ className?: string; height?: number }> = ({ 
