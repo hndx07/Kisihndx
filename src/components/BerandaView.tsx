@@ -38,7 +38,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       no: 1,
       tab: 'identitas',
       judul: 'Identitas',
-      ket: 'Nama sekolah, guru, mata pelajaran, dan jenis asesmen.',
+      ket: 'Data sekolah, guru, dan asesmen untuk kop dokumen cetak.',
       status: identitasLengkap ? 'Sudah terisi' : 'Belum lengkap',
       selesai: identitasLengkap,
       tombol: identitasLengkap ? 'Periksa' : 'Isi Sekarang',
@@ -81,13 +81,9 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       {/* Ringkasan */}
       <section className="rounded-2xl bg-obsidian text-white p-5 sm:p-6">
         <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-sky">Selamat datang</p>
-        <h1 className="text-xl sm:text-2xl font-black leading-tight mt-1">Kisi-Kisi & Kartu Soal</h1>
+        <h1 className="text-xl sm:text-2xl font-black leading-tight mt-1">Aplikasi Kartu Soal & Kisi-Kisi Integratif</h1>
         <p className="text-sm text-slate-300 mt-2">
-          {identitas.namaSekolah} · {identitas.mataPelajaran} · {identitas.kelas} ({identitas.semester})
-        </p>
-        <p className="text-sm mt-1">
-          <span className="text-slate-400">Jenis asesmen: </span>
-          <span className="font-bold text-sky">{identitas.namaJenjangTesLengkap}</span>
+          Susun data master dan data soal sekali, lalu cetak naskah soal, kartu soal, kisi-kisi, dan lampiran dalam satu alur.
         </p>
       </section>
 

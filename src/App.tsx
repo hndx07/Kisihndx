@@ -8,6 +8,8 @@ import { DataSoalView } from './components/DataSoalView';
 import { CetakView } from './components/CetakView';
 import { IntegratedUploadModal } from './components/IntegratedUploadModal';
 import { DeepLearningAnalyzerModal } from './components/DeepLearningAnalyzerModal';
+import { DonasiView } from './components/DonasiView';
+import { AppFooter } from './components/AppFooter';
 import { FileSpreadsheet, Sparkles, Home, UserCheck, Database, HelpCircle, Printer, Check } from 'lucide-react';
 
 const NAV: { id: ActiveTab; label: string; step?: number; icon: React.ElementType }[] = [
@@ -33,7 +35,9 @@ export function App() {
   const [soalList, setSoalList] = useState<DataSoalItem[]>(() => muatLokal('kumer_soalList', defaultSoalList));
   const [validationData, setValidationData] = useState<KartuSoalValidation>(() => muatLokal('kumer_validationData', {}));
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#donasi' ? 'donasi' : 'beranda'
+  );
   const [cetakTab, setCetakTab] = useState<CetakTab>('naskah');
   const [currentSoalNo, setCurrentSoalNo] = useState<number>(1);
   const [isImporOpen, setIsImporOpen] = useState(false);
@@ -63,8 +67,16 @@ export function App() {
   // Pindah halaman selalu mulai dari atas
   const pindah = (tab: ActiveTab) => {
     setActiveTab(tab);
+    window.history.replaceState(null, '', tab === 'donasi' ? '#donasi' : window.location.pathname + window.location.search);
     window.scrollTo({ top: 0 });
   };
+
+  // Tautan langsung ke halaman donasi (#donasi) tetap berfungsi saat hash berubah
+  useEffect(() => {
+    const onHash = () => setActiveTab((prev) => (window.location.hash === '#donasi' ? 'donasi' : prev === 'donasi' ? 'beranda' : prev));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const handleDataLoaded = (data: {
     identitas?: Partial<IdentitasSekolahGuru>;
@@ -115,7 +127,7 @@ export function App() {
           <button onClick={() => pindah('beranda')} className="text-left min-w-0">
             <div className="font-black text-sm sm:text-base leading-tight truncate">Kisi-Kisi & Kartu Soal</div>
             <div className="text-[11px] sm:text-xs text-slate-400 truncate font-mono">
-              {identitas.mataPelajaran} · {identitas.kelas} · {identitas.jenjangTes}
+              Kartu soal & kisi-kisi integratif
             </div>
           </button>
 
@@ -204,6 +216,7 @@ export function App() {
           <DataMasterView masterList={masterList} onUpdateMasterList={handleUpdateMasterList} />
         )}
         {activeTab === 'soal' && <DataSoalView soalList={soalList} onUpdateSoalList={handleUpdateSoalList} />}
+        {activeTab === 'donasi' && <DonasiView onBack={() => pindah('beranda')} />}
         {activeTab === 'cetak' && (
           <CetakView
             tab={cetakTab}
@@ -218,6 +231,8 @@ export function App() {
           />
         )}
       </main>
+
+      <AppFooter onOpenDonasi={() => pindah('donasi')} />
 
       {/* Navigasi bawah (ponsel) */}
       <nav

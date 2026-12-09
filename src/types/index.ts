@@ -118,6 +118,7 @@ export type ActiveTab =
   | 'identitas'
   | 'master'
   | 'soal'
-  | 'cetak';
+  | 'cetak'
+  | 'donasi';
 
 export type CetakTab = 'naskah' | 'kartu' | 'kisi' | 'lampiran';

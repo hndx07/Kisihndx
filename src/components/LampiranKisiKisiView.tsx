@@ -187,17 +187,24 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
                           ].map(({ key, text }) => {
                             const isKey = item.kunci.toUpperCase().includes(key);
                             return (
-                              <div 
+                              <div
                                 key={key}
-                                className={`p-1 rounded flex items-start gap-2 border ${
+                                className={`mcma-row grid grid-cols-[1.25rem_5.5rem_1fr] items-start gap-x-2 px-2 py-1.5 rounded border break-inside-avoid ${
                                   isKey ? 'bg-purple-50/80 border-purple-200 font-semibold text-purple-950' : 'bg-slate-50 border-slate-200'
                                 }`}
                               >
-                                <span className="font-mono text-xs w-4 shrink-0 font-bold text-slate-700">
-                                  {isKey ? '[✓]' : '[  ]'}
+                                <span
+                                  aria-label={isKey ? 'Dicentang' : 'Kosong'}
+                                  className="mcma-box inline-flex items-center justify-center w-4 h-4 mt-px border-2 border-slate-700 rounded-xs leading-none"
+                                >
+                                  {isKey && (
+                                    <svg viewBox="0 0 12 12" className="w-3 h-3" aria-hidden="true">
+                                      <path d="M2 6.5 4.8 9.2 10 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                  )}
                                 </span>
-                                <span className="font-bold text-slate-600 w-24 shrink-0">Pernyataan {key}:</span>
-                                <span className="flex-1">{text || '-'}</span>
+                                <span className="font-bold text-slate-600 whitespace-nowrap">Pernyataan {key}:</span>
+                                <span className="min-w-0 leading-snug break-words">{text || '-'}</span>
                               </div>
                             );
                           })}
