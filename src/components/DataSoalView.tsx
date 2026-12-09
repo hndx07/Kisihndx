@@ -108,11 +108,11 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
         tipeSoal: 'PGK_MCMA',
         kunci: 'A, C, D',
         rumusanSoal: 'Tuliskan stimulus & pertanyaan MCMA di sini... (Pilihlah jawaban yang benar! Jawaban dapat lebih dari satu dari lima pernyataan berikut):',
-        pilihanA: 'Pernyataan 1 yang dapat dipilih siswa',
-        pilihanB: 'Pernyataan 2 yang dapat dipilih siswa',
-        pilihanC: 'Pernyataan 3 yang dapat dipilih siswa',
-        pilihanD: 'Pernyataan 4 yang dapat dipilih siswa',
-        pilihanE: 'Pernyataan 5 yang dapat dipilih siswa',
+        pilihanA: 'Pernyataan 1 yang dapat dipilih murid',
+        pilihanB: 'Pernyataan 2 yang dapat dipilih murid',
+        pilihanC: 'Pernyataan 3 yang dapat dipilih murid',
+        pilihanD: 'Pernyataan 4 yang dapat dipilih murid',
+        pilihanE: 'Pernyataan 5 yang dapat dipilih murid',
         skor: 3,
         pembahasan: 'Pembahasan kunci kombinasi multi-jawaban benar.'
       };

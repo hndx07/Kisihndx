@@ -418,7 +418,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
               <strong className="text-slate-900">{currentVal.dayaPembeda || '0.42 (Baik)'}</strong>
             </div>
             <div>
-              <span className="text-slate-500">Jumlah Siswa Uji:</span>{' '}
+              <span className="text-slate-500">Jumlah Murid Uji:</span>{' '}
               <strong className="text-slate-900">{currentVal.jumlahSiswa || 36}</strong>
             </div>
             <div>

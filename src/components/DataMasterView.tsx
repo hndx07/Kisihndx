@@ -73,7 +73,7 @@ export const DataMasterView: React.FC<DataMasterViewProps> = ({
       capaianPembelajaran: masterList[0]?.capaianPembelajaran || '',
       ipk: 'Menguraikan ide pokok dan informasi spesifik teks',
       materi: 'Teks Interaksional',
-      indikatorSoal: 'Disajikan teks, siswa dapat menentukan informasi rinci terkait isi materi',
+      indikatorSoal: 'Disajikan teks, murid dapat menentukan informasi rinci terkait isi materi',
       bentukTes: 'Pilihan Ganda',
       levelKognitif: 'L2 (MOTS)',
       deepLearningDimension: 'Mindful Learning',

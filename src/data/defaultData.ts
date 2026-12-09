@@ -34,6 +34,34 @@ export const defaultIdentitas: IdentitasSekolahGuru = {
   pendekatan: 'Deep Learning (Mindful, Meaningful, Joyful Learning)',
 };
 
+// ---- Identitas SEKOLAH (terpisah dari identitas guru/tes) ----
+// Bidang-bidang ini yang dikosongkan/dipulihkan oleh tombol di halaman Identitas.
+export const SCHOOL_FIELDS = [
+  'namaSekolah',
+  'instansiAtas1',
+  'instansiAtas2',
+  'akreditasi',
+  'alamatSekolah',
+  'emailSekolah',
+  'websiteSekolah',
+  'kontakSekolah',
+  'logoUrl',
+  'kepalaSekolah',
+  'nbmKepalaSekolah',
+  'nipKepalaSekolah',
+  'tempatPenyusunan',
+] as const;
+
+/** Semua identitas sekolah kosong, dipakai guru dari sekolah lain. */
+export const identitasSekolahKosong: Partial<IdentitasSekolahGuru> = Object.fromEntries(
+  SCHOOL_FIELDS.map((k) => [k, ''])
+) as Partial<IdentitasSekolahGuru>;
+
+/** Identitas sekolah bawaan (SMK Muhammadiyah Bawang). */
+export const identitasSekolahBawaan: Partial<IdentitasSekolahGuru> = Object.fromEntries(
+  SCHOOL_FIELDS.map((k) => [k, defaultIdentitas[k]])
+) as Partial<IdentitasSekolahGuru>;
+
 const cpMembaca1 = `By the end of Phase F, students use English to communicate with teachers, peers and others in a range of settings and for a range of purposes. They use and respond to open-ended questions and use strategies to initiate, sustain and conclude conversations and discussion. They understand and identify the main ideas and relevant details of discussions or presentations on a wide range of topics. They use English to express opinions on social issues and to discuss youth-related interests, behaviours and values across cultural contexts. They formulate opinions, make comparisons and evaluate perspectives. They employ self-correction and repair strategies, and use non-verbal elements such as gestures, speed and pitch to be understood in most contexts.`;
 
 const cpMembaca2 = `By the end of Phase F, students independently read and respond to a wide range of texts such as narratives, descriptives, expositions, procedures, argumentatives and discussions. They read to learn and read for pleasure. They locate, synthesize and evaluate specific details and gist from a range of text genres. These texts may be in the form of print or digital texts, including visual, multimodal or interactive texts. They demonstrate an understanding of the main ideas, issues or plot development in a range of texts. They identify the author's purpose and make inference to comprehend implicit information in the text.`;
@@ -378,7 +406,7 @@ export const defaultSoalList: DataSoalItem[] = [
     pilihanD: "Why don't you go to book store?",
     pilihanE: 'Just give up.',
     skor: 2,
-    pembahasan: 'Solusi realistis dan saling membantu antarsiswa (collaboration).'
+    pembahasan: 'Solusi realistis dan saling membantu antarmurid (collaboration).'
   },
   {
     no: 29,
@@ -646,10 +674,10 @@ export const defaultSoalList: DataSoalItem[] = [
     tipeSoal: 'PGK_MCMA',
     kunci: 'B, C, E',
     rumusanSoal: 'Bacalah konteks dialog berikut:\nDamar: "Our Biology class today is so joyful and interactive."\nTania: "I couldn’t agree more. The teacher encouraged us to do field observation and group synthesis."\nManakah indikator pembelajaran yang tercermin dari dialog tersebut? (Pilihlah semua pernyataan yang tepat dari lima pilihan):',
-    pilihanA: 'Peserta didik merasa tertekan dengan materi yang bersifat pasif hafalan.',
+    pilihanA: 'Murid merasa tertekan dengan materi yang bersifat pasif hafalan.',
     pilihanB: 'Tania menyatakan persetujuan kuat (strong agreement) terhadap pendapat Damar.',
     pilihanC: 'Model pembelajaran yang diterapkan menerapkan prinsip Joyful & Meaningful Learning.',
-    pilihanD: 'Kedua siswa memiliki perbedaan pandangan mengenai guru pengampu.',
+    pilihanD: 'Kedua murid memiliki perbedaan pandangan mengenai guru pengampu.',
     pilihanE: 'Aktivitas belajar berbasis observasi langsung dan sintesis kolaboratif.',
     skor: 3,
     pembahasan: 'Pernyataan B, C, dan E secara akurat menggambarkan dinamika interaksi dalam dialog.'
@@ -764,7 +792,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMembaca1;
     ipk = 'Menguraikan konsep-konsep yang saling berkaitan pada teks opinion and thoughts';
     materi = 'Opinion and Thoughts';
-    indikator = 'Disajikan dialog rumpang, siswa dapat melengkapi dengan ungkapan meminta atau memberi pendapat yang sesuai';
+    indikator = 'Disajikan dialog rumpang, murid dapat melengkapi dengan ungkapan meminta atau memberi pendapat yang sesuai';
     level = soal.no <= 5 ? 'L1 (LOTS)' : 'L2 (MOTS)';
     deepLearning = 'Mindful Learning';
     tingkatKesukaran = soal.no <= 5 ? 'Mudah' : 'Sedang';
@@ -774,7 +802,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMembaca2;
     ipk = 'Menganalisis fungsi sosial dan unsur kebahasaan dialog asking & giving opinion';
     materi = 'Opinion and Thoughts';
-    indikator = 'Disajikan kutipan percakapan interpersonal, siswa dapat menyimpulkan maksud penutur dalam menyampaikan opini';
+    indikator = 'Disajikan kutipan percakapan interpersonal, murid dapat menyimpulkan maksud penutur dalam menyampaikan opini';
     level = 'L2 (MOTS)';
     deepLearning = 'Joyful Learning';
     tingkatKesukaran = 'Sedang';
@@ -784,7 +812,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMembaca2;
     ipk = 'Menganalisis unsur kebahasaan dan struktur teks dialog penawaran dan saran (Suggestion & Offering)';
     materi = 'Suggestion and Offering';
-    indikator = 'Disajikan deskripsi situasi atau masalah kontekstual, siswa dapat menentukan saran/solusi yang paling tepat dan santun';
+    indikator = 'Disajikan deskripsi situasi atau masalah kontekstual, murid dapat menentukan saran/solusi yang paling tepat dan santun';
     level = (soal.no === 24 || soal.no === 26 || soal.no === 27 || soal.no === 30 || soal.no === 36) ? 'L3 (HOTS)' : 'L2 (MOTS)';
     deepLearning = 'Meaningful Learning';
     tingkatKesukaran = level === 'L3 (HOTS)' ? 'HOTS / Sukar' : 'Sedang';
@@ -794,7 +822,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMenulis;
     ipk = 'Menganalisis unsur kebahasaan dan hubungan sebab-akibat dalam dialog opinion & suggestion';
     materi = 'Opinion and Thoughts';
-    indikator = 'Disajikan percakapan terstruktur, siswa dapat menyimpulkan rencana tindakan secara mandiri';
+    indikator = 'Disajikan percakapan terstruktur, murid dapat menyimpulkan rencana tindakan secara mandiri';
     level = 'L2 (MOTS)';
     deepLearning = 'Joyful Learning';
     tingkatKesukaran = 'Sedang';
@@ -805,7 +833,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMenulis;
     ipk = 'Mengevaluasi ragam argumen multi-pernyataan dan ekspresi bahasa dalam konteks etis & akademik';
     materi = 'TKA: Penalaran Akademik & Literasi Teks';
-    indikator = 'Disajikan stimulus konteks akademik, siswa dapat menganalisis lima pernyataan dan memilih lebih dari satu jawaban yang benar';
+    indikator = 'Disajikan stimulus konteks akademik, murid dapat menganalisis lima pernyataan dan memilih lebih dari satu jawaban yang benar';
     level = 'L3 (HOTS)';
     deepLearning = 'Meaningful Learning';
     tingkatKesukaran = 'HOTS / Sukar';
@@ -816,7 +844,7 @@ export const defaultMasterList: DataMasterItem[] = defaultSoalList.map((soal) =>
     cp = cpMembaca2;
     ipk = 'Mengevaluasi kebenaran fakta dan inferensi informasi dalam teks kearifan lokal & refleksi asesmen';
     materi = 'TKA: Literasi Budaya & Analisis Logika';
-    indikator = 'Disajikan stimulus bacaan, siswa dapat menentukan kategori Benar atau Salah untuk tiga pernyataan yang disajikan';
+    indikator = 'Disajikan stimulus bacaan, murid dapat menentukan kategori Benar atau Salah untuk tiga pernyataan yang disajikan';
     level = 'L3 (HOTS)';
     deepLearning = 'Mindful Learning';
     tingkatKesukaran = 'HOTS / Sukar';

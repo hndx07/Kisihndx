@@ -187,7 +187,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   className="bg-emerald-400 hover:bg-emerald-300 border border-emerald-600 text-emerald-950 font-bold text-xs py-3 px-1 rounded-lg text-center shadow-xs transition-transform active:scale-95 flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
                   <span className="text-[10px] font-black leading-tight text-emerald-950">NASKAH SIAP CETAK</span>
-                  <span className="text-[9px] text-emerald-900 font-semibold">Lembar Ujian Siswa</span>
+                  <span className="text-[9px] text-emerald-900 font-semibold">Lembar Ujian Murid</span>
                 </button>
               </div>
 
@@ -344,7 +344,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     <span>PG Kompleks MCMA (5 Pernyataan)</span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-relaxed">
-                    Multiple Choices Multiple Answers: siswa dapat memilih lebih dari satu jawaban benar (kotak centang) dari 5 pernyataan.
+                    Multiple Choices Multiple Answers: murid dapat memilih lebih dari satu jawaban benar (kotak centang) dari 5 pernyataan.
                   </p>
                 </div>
 

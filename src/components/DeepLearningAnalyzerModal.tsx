@@ -76,7 +76,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
               capaianPembelajaran: 'By the end of Phase F, students independently respond and express constructive opinions in workplace contexts.',
               ipk: 'Menganalisis ungkapan memberi saran solutif dan berkesadaran (mindful safety practice) dalam situasi kerja kejuruan.',
               materi: 'Suggestion and Offering in Vocational Workplace Context',
-              indikatorSoal: 'Disajikan deskripsi studi kasus keselamatan bengkel SMK, siswa dapat menentukan usulan tindakan preventif yang paling bijak dan bertanggung jawab.',
+              indikatorSoal: 'Disajikan deskripsi studi kasus keselamatan bengkel SMK, murid dapat menentukan usulan tindakan preventif yang paling bijak dan bertanggung jawab.',
               bentukTes: 'Pilihan Ganda',
               levelKognitif: 'L3 (HOTS)',
               deepLearningDimension: selectedDimension,
@@ -89,7 +89,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
       }
 
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Buatkan 1 butir soal pilihan ganda bahasa Inggris Kurikulum Merdeka untuk siswa SMK Kelas ${kelas} dengan pendekatan Deep Learning:
+      const prompt = `Buatkan 1 butir soal pilihan ganda bahasa Inggris Kurikulum Merdeka untuk murid SMK Kelas ${kelas} dengan pendekatan Deep Learning:
 Dimensi: ${selectedDimension}
 Topik/Materi: ${promptTopic}
 Format jawaban harus berupa JSON valid dengan struktur:
@@ -232,7 +232,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                     <span className="font-extrabold text-sky-950 text-sm">Mindful Learning</span>
                   </div>
                   <p className="text-slate-600 text-[11px] leading-relaxed">
-                    Pembelajaran berkesadaran di mana siswa menyadari tujuan belajar, berpikir kritis, reflektif, serta mengevaluasi argumen dan fakta.
+                    Pembelajaran berkesadaran di mana murid menyadari tujuan belajar, berpikir kritis, reflektif, serta mengevaluasi argumen dan fakta.
                   </p>
                   <div className="pt-2 border-t border-sky-200 flex items-baseline justify-between">
                     <span className="text-[11px] font-semibold text-sky-800">Jumlah Soal:</span>
@@ -246,7 +246,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                     <span className="font-extrabold text-emerald-950 text-sm">Meaningful Learning</span>
                   </div>
                   <p className="text-slate-600 text-[11px] leading-relaxed">
-                    Pembelajaran bermakna yang kontekstual, menghubungkan materi dengan dunia nyata siswa (kearifan lokal, etika kerja, kesehatan, dan profesi).
+                    Pembelajaran bermakna yang kontekstual, menghubungkan materi dengan dunia nyata murid (kearifan lokal, etika kerja, kesehatan, dan profesi).
                   </p>
                   <div className="pt-2 border-t border-emerald-200 flex items-baseline justify-between">
                     <span className="text-[11px] font-semibold text-emerald-800">Jumlah Soal:</span>

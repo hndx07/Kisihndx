@@ -60,14 +60,14 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
               </span>
             </h2>
             <p className="text-[11px] text-slate-500">
-              Format lembar soal ujian standar nasional siap digandakan untuk peserta didik atau arsip guru
+              Format lembar soal ujian standar nasional siap digandakan untuk murid atau arsip guru
             </p>
           </div>
         </div>
 
         {/* Print Configuration Controls */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Mode Switcher: Siswa (Tanpa Kunci) vs Guru (Dengan Kunci) */}
+          {/* Mode Switcher: Murid (Tanpa Kunci) vs Guru (Dengan Kunci) */}
           <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
             <button
               onClick={() => setMode('siswa')}
@@ -77,7 +77,7 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
                   : 'text-slate-600 hover:bg-slate-200'
               }`}
             >
-              Lembar Ujian Siswa
+              Lembar Ujian Murid
             </button>
             <button
               onClick={() => setMode('guru')}
@@ -144,7 +144,7 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
           PG Sederhana (Option A s/d E): <strong>{countSederhana} butir</strong> · PG Kompleks MCMA (Multiple Choices Multiple Answers 5 Pernyataan): <strong>{countMcma} butir</strong> · PG Kompleks Kategori (3 Pernyataan Benar/Salah): <strong>{countKategori} butir</strong>.
           {mode === 'siswa' ? (
             <span className="block mt-0.5 text-blue-700 font-semibold">
-              Mode aktif: <strong>Lembar Siswa</strong> — Kunci jawaban disembunyikan untuk keperluan ujian resmi.
+              Mode aktif: <strong>Lembar Murid</strong> — Kunci jawaban disembunyikan untuk keperluan ujian resmi.
             </span>
           ) : (
             <span className="block mt-0.5 text-amber-800 font-semibold">
