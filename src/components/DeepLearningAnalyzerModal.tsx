@@ -1,18 +1,12 @@
-import React, { useState } from 'react';
-import { DataMasterItem, DataSoalItem, DeepLearningDimension } from '../types';
-import { DeepLearningLogo, KurikulumMerdekaLogo } from './Logos';
-import { X, Sparkles, CheckCircle2, BookOpen, Heart, Brain, RefreshCw, PlusCircle, ArrowRight } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
+import React from 'react';
+import { DataMasterItem, DataSoalItem } from '../types';
+import { X, CheckCircle2, BookOpen, Heart, Brain } from 'lucide-react';
 
 interface DeepLearningAnalyzerModalProps {
   isOpen: boolean;
   onClose: () => void;
   masterList: DataMasterItem[];
   soalList: DataSoalItem[];
-  mataPelajaran: string;
-  kelas: string;
-  jenjangSekolah?: string;
-  onAddGeneratedQuestion?: (masterItem: DataMasterItem, soalItem: DataSoalItem) => void;
 }
 
 export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps> = ({
@@ -20,21 +14,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   onClose,
   masterList,
   soalList,
-  mataPelajaran,
-  kelas,
-  jenjangSekolah,
-  onAddGeneratedQuestion,
 }) => {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'ai-generator'>('analytics');
-  const [promptTopic, setPromptTopic] = useState('');
-  const [selectedDimension, setSelectedDimension] = useState<DeepLearningDimension>('Meaningful Learning');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedResult, setGeneratedResult] = useState<{
-    soal: Partial<DataSoalItem>;
-    master: Partial<DataMasterItem>;
-  } | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
-
   if (!isOpen) return null;
 
   // Compute distribution
@@ -47,101 +27,6 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   const l2Mots = masterList.filter(m => m.levelKognitif === 'L2 (MOTS)').length;
   const l3Hots = masterList.filter(m => m.levelKognitif === 'L3 (HOTS)').length;
 
-  const handleGenerateQuestion = async () => {
-    setIsGenerating(true);
-    setGenerationError(null);
-    setGeneratedResult(null);
-
-    try {
-      if (!mataPelajaran.trim() || !kelas.trim()) {
-        throw new Error('Isi dulu Mata Pelajaran dan Kelas di halaman Identitas agar soal sesuai jenjang.');
-      }
-      if (!promptTopic.trim()) {
-        throw new Error('Isi dulu topik / materi soal yang ingin dibuat.');
-      }
-      const apiKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined) || '';
-      if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-        throw new Error('Pembuat soal AI belum aktif. Tambahkan VITE_GEMINI_API_KEY di file .env, lalu jalankan ulang aplikasi.');
-      }
-
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Buatkan 1 butir soal pilihan ganda mata pelajaran ${mataPelajaran} Kurikulum Merdeka untuk murid ${jenjangSekolah ? jenjangSekolah + ' ' : ''}Kelas ${kelas} (sesuaikan bahasa, konteks, dan tingkat kesulitan dengan usia dan jenjang murid) dengan pendekatan Deep Learning:
-Dimensi: ${selectedDimension}
-Topik/Materi: ${promptTopic}
-Format jawaban harus berupa JSON valid dengan struktur:
-{
-  "rumusanSoal": "Teks soal atau dialog kontekstual...",
-  "pilihanA": "Opsi A",
-  "pilihanB": "Opsi B",
-  "pilihanC": "Opsi C",
-  "pilihanD": "Opsi D",
-  "pilihanE": "Opsi E",
-  "kunci": "A|B|C|D|E",
-  "pembahasan": "Keterangan mengapa soal ini mindful/meaningful/joyful",
-  "elemen": "Elemen / aspek mata pelajaran yang sesuai",
-  "ipk": "Indikator ketercapaian tujuan",
-  "materi": "Materi pokok",
-  "indikatorSoal": "Indikator butir soal",
-  "levelKognitif": "L2 (MOTS) atau L3 (HOTS)",
-  "tingkatKesukaran": "Sedang atau HOTS / Sukar"
-}`;
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json'
-        }
-      });
-
-      const responseText = response.text || '{}';
-      const parsed = JSON.parse(responseText);
-
-      const sampleNo = soalList.length + 1;
-      setGeneratedResult({
-        soal: {
-          no: sampleNo,
-          kunci: parsed.kunci || 'A',
-          rumusanSoal: parsed.rumusanSoal,
-          pilihanA: parsed.pilihanA,
-          pilihanB: parsed.pilihanB,
-          pilihanC: parsed.pilihanC,
-          pilihanD: parsed.pilihanD,
-          pilihanE: parsed.pilihanE,
-          skor: 2,
-          pembahasan: parsed.pembahasan,
-        },
-        master: {
-          no: sampleNo,
-          elemen: parsed.elemen || masterList[0]?.elemen || '',
-          capaianPembelajaran: masterList[0]?.capaianPembelajaran || '',
-          ipk: parsed.ipk || '',
-          materi: parsed.materi || promptTopic,
-          indikatorSoal: parsed.indikatorSoal || '',
-          bentukTes: 'Pilihan Ganda',
-          levelKognitif: (parsed.levelKognitif || 'L3 (HOTS)') as any,
-          deepLearningDimension: selectedDimension,
-          tingkatKesukaran: (parsed.tingkatKesukaran || 'HOTS / Sukar') as any,
-        }
-      });
-    } catch (err: any) {
-      setGenerationError(err?.message || 'Gagal memanggil Gemini API. Silakan coba kembali.');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const handleApplyGenerated = () => {
-    if (generatedResult && onAddGeneratedQuestion) {
-      onAddGeneratedQuestion(
-        generatedResult.master as DataMasterItem,
-        generatedResult.soal as DataSoalItem
-      );
-      setGeneratedResult(null);
-      onClose();
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
@@ -149,11 +34,11 @@ Format jawaban harus berupa JSON valid dengan struktur:
         <div className="px-6 py-4 bg-obsidian text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
-              <Sparkles className="w-5 h-5 text-sky" />
+              <Brain className="w-5 h-5 text-sky" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base tracking-tight">Pusat Analisis & Asisten Deep Learning</h3>
+                <h3 className="font-bold text-base tracking-tight">Distribusi & Analitik Asesmen</h3>
                 <span className="text-[10px] bg-sky text-obsidian font-black px-2 py-0.5 rounded-full">
                   Kemendikdasmen
                 </span>
@@ -172,35 +57,9 @@ Format jawaban harus berupa JSON valid dengan struktur:
           </button>
         </div>
 
-        {/* Tab Selector */}
-        <div className="px-6 pt-3 border-b border-slate-200 flex items-center gap-2 bg-slate-50 text-xs font-semibold">
-          <button
-            onClick={() => setActiveTab('analytics')}
-            className={`pb-2.5 px-3 border-b-2 transition-colors ${
-              activeTab === 'analytics'
-                ? 'border-indigo-600 text-indigo-700 font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            Distribusi & Analitik Asesmen
-          </button>
-          <button
-            onClick={() => setActiveTab('ai-generator')}
-            className={`pb-2.5 px-3 border-b-2 transition-colors flex items-center gap-1.5 ${
-              activeTab === 'ai-generator'
-                ? 'border-indigo-600 text-indigo-700 font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>AI Smart Generator Soal</span>
-          </button>
-        </div>
-
         {/* Body Content */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
-          {activeTab === 'analytics' ? (
-            <div className="space-y-6">
+          <div className="space-y-6">
               {/* 3 Pillars of Deep Learning Explanation */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
@@ -293,136 +152,14 @@ Format jawaban harus berupa JSON valid dengan struktur:
                   </div>
                 </div>
 
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="p-3 bg-sky-50 border border-sky-200 rounded-lg text-sky-950 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
                   <span>
-                    Proporsi soal telah memenuhi standar Kurikulum Merdeka dengan dominasi level aplikasi (MOTS) dan penguatan penalaran kritis (HOTS {Math.round((l3Hots/total)*100)}%).
+                    Sebaran ini dihitung dari Data Master ({masterList.length} baris). Periksa keseimbangannya: umumnya soal level aplikasi (MOTS) dominan, diperkuat penalaran kritis (HOTS saat ini {Math.round((l3Hots/total)*100)}%).
                   </span>
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-indigo-950 text-sm flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-500" />
-                    <span>Generator Soal Deep Learning Berbasis AI (Gemini)</span>
-                  </h4>
-                  <span className="text-[11px] text-indigo-700 font-medium">{kelas ? `Kelas ${kelas}` : 'Kelas belum diisi'}</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold text-slate-700 block mb-1">Target Dimensi Deep Learning:</label>
-                    <select
-                      value={selectedDimension}
-                      onChange={(e) => setSelectedDimension(e.target.value as any)}
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg font-medium text-slate-800"
-                    >
-                      <option value="Mindful Learning">Mindful Learning (Berkesadaran / Kritis)</option>
-                      <option value="Meaningful Learning">Meaningful Learning (Bermakna / Kontekstual)</option>
-                      <option value="Joyful Learning">Joyful Learning (Menyenangkan / Partisipatif)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-slate-700 block mb-1">Topik / Materi Soal:</label>
-                    <input
-                      type="text"
-                      value={promptTopic}
-                      onChange={(e) => setPromptTopic(e.target.value)}
-                      placeholder="e.g. Opinion & thoughts in vocational workplace"
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleGenerateQuestion}
-                  disabled={isGenerating}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
-                >
-                  {isGenerating ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Sedang Merumuskan Butir Soal & Kisi-Kisi...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4 text-sky" />
-                      <span>Generate Butir Soal Deep Learning Baru</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {generationError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs">
-                  {generationError}
-                </div>
-              )}
-
-              {generatedResult && (
-                <div className="p-4 bg-white border-2 border-indigo-300 rounded-xl space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <span className="font-bold text-slate-800">Hasil Pembuatan Butir Soal:</span>
-                    <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 font-bold rounded text-[10px]">
-                      {generatedResult.master.deepLearningDimension} · {generatedResult.master.levelKognitif}
-                    </span>
-                  </div>
-
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <p className="font-bold text-slate-900 text-xs leading-relaxed whitespace-pre-line">
-                      {generatedResult.soal.rumusanSoal}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 text-slate-800">
-                    <div className="p-1.5 bg-slate-50 rounded flex items-center gap-2">
-                      <span className="font-bold text-slate-500 w-5">A.</span>
-                      <span>{generatedResult.soal.pilihanA}</span>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded flex items-center gap-2">
-                      <span className="font-bold text-slate-500 w-5">B.</span>
-                      <span>{generatedResult.soal.pilihanB}</span>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded flex items-center gap-2">
-                      <span className="font-bold text-slate-500 w-5">C.</span>
-                      <span>{generatedResult.soal.pilihanC}</span>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded flex items-center gap-2">
-                      <span className="font-bold text-slate-500 w-5">D.</span>
-                      <span>{generatedResult.soal.pilihanD}</span>
-                    </div>
-                    {generatedResult.soal.pilihanE && (
-                      <div className="p-1.5 bg-slate-50 rounded flex items-center gap-2">
-                        <span className="font-bold text-slate-500 w-5">E.</span>
-                        <span>{generatedResult.soal.pilihanE}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-700">Kunci:</span>
-                      <span className="w-6 h-6 rounded bg-sky font-black text-obsidian flex items-center justify-center">
-                        {generatedResult.soal.kunci}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={handleApplyGenerated}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
-                    >
-                      <PlusCircle className="w-4 h-4" />
-                      <span>Tambahkan ke Bank Soal & Kisi-Kisi</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Footer */}

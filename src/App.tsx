@@ -11,7 +11,7 @@ import { DeepLearningAnalyzerModal } from './components/DeepLearningAnalyzerModa
 import { DonasiView } from './components/DonasiView';
 import { AppFooter } from './components/AppFooter';
 import { AppLogo } from './components/Logos';
-import { FileSpreadsheet, Sparkles, Home, UserCheck, Database, HelpCircle, Printer, Check } from 'lucide-react';
+import { FileSpreadsheet, Brain, Home, UserCheck, Database, HelpCircle, Printer, Check } from 'lucide-react';
 
 const NAV: { id: ActiveTab; label: string; step?: number; icon: React.ElementType }[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
@@ -127,12 +127,6 @@ export function App() {
     }
   };
 
-  const handleAddGeneratedQuestion = (newMaster: DataMasterItem, newSoal: DataSoalItem) => {
-    setMasterList((prev) => [...prev, newMaster]);
-    setSoalList((prev) => [...prev, newSoal]);
-    showNotification(`Soal No. ${newSoal.no} ditambahkan.`);
-  };
-
   return (
     <div className="min-h-screen bg-paper flex flex-col text-slate-900 font-sans antialiased">
       {/* Header: satu baris judul + dua aksi global, lalu navigasi (desktop) */}
@@ -160,8 +154,8 @@ export function App() {
               onClick={() => setIsAiOpen(true)}
               className="border border-white/30 hover:bg-white/10 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg flex items-center gap-1.5 min-h-10"
             >
-              <Sparkles className="w-4 h-4 text-sky" />
-              <span>Asisten AI</span>
+              <Brain className="w-4 h-4 text-sky" />
+              <span>Analitik</span>
             </button>
           </div>
         </div>
@@ -300,10 +294,6 @@ export function App() {
         onClose={() => setIsAiOpen(false)}
         masterList={masterList}
         soalList={soalList}
-        mataPelajaran={identitas.mataPelajaran}
-        kelas={identitas.kelas}
-        jenjangSekolah={identitas.jenjangSekolah}
-        onAddGeneratedQuestion={handleAddGeneratedQuestion}
       />
     </div>
   );

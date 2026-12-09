@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Upload, FileSpreadsheet, Download, RefreshCw, X, CheckCircle2, AlertTriangle, FileJson, Copy } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, RefreshCw, X, CheckCircle2, AlertTriangle, FileJson, Copy, FileText } from 'lucide-react';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem } from '../types';
-import { parseExcelFile, parseJsonFile, downloadTemplateExcel, exportToExcel, exportToJson } from '../utils/excelHelper';
+import { parseExcelFile, parseJsonFile, downloadTemplateExcel, downloadTemplateSoalExcel, exportToExcel, exportToJson } from '../utils/excelHelper';
+import { parseSoalTeks, soalToMarkdown, buatTemplateMarkdown } from '../utils/soalFormat';
+import { bacaTeksWord, unduhTemplateWord } from '../utils/wordSoal';
 
 interface IntegratedUploadModalProps {
   isOpen: boolean;
@@ -34,8 +36,36 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
   const [pasteContent, setPasteContent] = useState('');
   const [pasteTarget, setPasteTarget] = useState<'soal' | 'master'>('soal');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [modeTeks, setModeTeks] = useState<'tambah' | 'ganti'>('tambah');
 
   if (!isOpen) return null;
+
+  const unduhBerkas = (nama: string, isi: string) => {
+    const url = URL.createObjectURL(new Blob([isi], { type: 'text/markdown;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nama;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Teks Markdown / hasil baca Word: memakai parser format soal yang sama dengan kartu Tambah Soal
+  const terapkanTeksSoal = (teks: string, sumber: string) => {
+    const hasil = parseSoalTeks(teks);
+    if (hasil.soal.length === 0) {
+      throw new Error('Tidak ada soal terbaca. Pastikan tiap soal diawali judul "Soal 1" dan memakai isian Tipe, Kunci, Soal, A. s/d E. (lihat petunjuk di tab Data Soal > Tambah Soal > Impor File).');
+    }
+    const dasar = modeTeks === 'tambah' ? soalList : [];
+    const gabung = [...dasar, ...hasil.soal].map((s, i) => ({ ...s, no: i + 1 }));
+    onDataLoaded({ soalList: gabung });
+    setStatusMessage({
+      type: 'success',
+      text: `${hasil.soal.length} soal dari ${sumber} ${modeTeks === 'tambah' ? 'ditambahkan ke daftar' : 'menggantikan soal lama'}.`,
+      details: hasil.peringatan.length
+        ? `${hasil.peringatan.length} catatan perlu dicek: ${hasil.peringatan.slice(0, 3).join(' ')}`
+        : 'Seluruh soal terbaca dengan benar.',
+    });
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -70,8 +100,13 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
           text: 'File Cadangan JSON berhasil dipulihkan secara menyeluruh!',
           details: `Master: ${parsed.masterList?.length || 0} soal · Butir Soal: ${parsed.soalList?.length || 0} soal.`
         });
+      } else if (fileName.endsWith('.docx') || fileName.endsWith('.md') || fileName.endsWith('.markdown') || fileName.endsWith('.txt')) {
+        const teks = fileName.endsWith('.docx') ? await bacaTeksWord(file) : await file.text();
+        terapkanTeksSoal(teks, file.name);
+      } else if (fileName.endsWith('.doc')) {
+        throw new Error('File .doc (Word lama) belum bisa dibaca. Buka di Word, lalu Simpan Sebagai .docx.');
       } else {
-        throw new Error('Format file tidak didukung. Harap unggah file .xlsx, .xls, .csv, atau .json.');
+        throw new Error('Format file tidak didukung. Harap unggah file .docx, .xlsx, .xls, .csv, .md, .txt, atau .json.');
       }
     } catch (err: any) {
       setStatusMessage({
@@ -98,6 +133,10 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
     }
 
     try {
+      if (pasteTarget === 'soal' && !pasteContent.includes('\t')) {
+        terapkanTeksSoal(pasteContent, 'teks yang ditempel');
+        return;
+      }
       const lines = pasteContent.trim().split('\n');
       if (pasteTarget === 'soal') {
         const newSoals: DataSoalItem[] = [];
@@ -207,7 +246,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
       setStatusMessage({
         type: 'error',
         text: 'Format teks tidak sesuai',
-        details: 'Pastikan baris disalin langsung dari spreadsheet Excel / Google Sheets.'
+        details: err?.message || 'Pastikan baris disalin langsung dari spreadsheet Excel / Google Sheets, atau tempel teks Markdown soal.'
       });
     }
   };
@@ -303,21 +342,43 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                   <FileSpreadsheet className="w-8 h-8 text-emerald-600" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-800 text-base">Klik atau Tarik File Excel ke Sini</h4>
+                  <h4 className="font-bold text-slate-800 text-base">Klik atau Tarik File ke Sini</h4>
                   <p className="text-xs text-slate-500 mt-1">
-                    Mendukung file .xlsx, .xls, .csv, atau file cadangan .json
+                    Excel (.xlsx), Word (.docx), Markdown (.md/.txt), atau cadangan .json
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-blue-600 font-medium bg-blue-100/70 px-3 py-1 rounded-full">
-                  <span>Mendeteksi otomatis Sheet: IDENTITAS, DATA MASTER, dan DATA SOAL</span>
+                  <span>Excel: sheet IDENTITAS, DATA MASTER, DATA SOAL terbaca otomatis</span>
                 </div>
                 <input 
                   type="file" 
                   ref={fileInputRef}
                   onChange={handleFileChange}
-                  accept=".xlsx, .xls, .csv, .json"
+                  accept=".xlsx,.xls,.csv,.json,.docx,.md,.markdown,.txt"
                   className="hidden" 
                 />
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <p className="text-xs font-bold text-slate-700">Untuk file Word / Markdown / teks soal:</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModeTeks('tambah')}
+                    aria-pressed={modeTeks === 'tambah'}
+                    className={`px-3 py-2 rounded-lg text-xs font-bold border-2 min-h-10 ${modeTeks === 'tambah' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600'}`}
+                  >
+                    Tambahkan ke soal yang ada
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeTeks('ganti')}
+                    aria-pressed={modeTeks === 'ganti'}
+                    className={`px-3 py-2 rounded-lg text-xs font-bold border-2 min-h-10 ${modeTeks === 'ganti' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600'}`}
+                  >
+                    Ganti semua soal
+                  </button>
+                </div>
               </div>
 
               {isProcessing && (
@@ -397,6 +458,39 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                 </button>
 
                 <button
+                  onClick={() => void unduhTemplateWord()}
+                  className="flex items-center justify-center gap-2.5 p-3.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl font-semibold text-xs transition-colors shadow-xs"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>Template Soal Word (.docx)</span>
+                </button>
+
+                <button
+                  onClick={() => downloadTemplateSoalExcel()}
+                  className="flex items-center justify-center gap-2.5 p-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold text-xs transition-colors shadow-xs"
+                >
+                  <FileSpreadsheet className="w-4 h-4" />
+                  <span>Template Soal Excel (khusus soal)</span>
+                </button>
+
+                <button
+                  onClick={() => unduhBerkas('TEMPLATE_SOAL_KISI_KARTU.md', buatTemplateMarkdown())}
+                  className="flex items-center justify-center gap-2.5 p-3.5 bg-slate-700 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition-colors shadow-xs"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Template Soal Markdown (.md)</span>
+                </button>
+
+                <button
+                  onClick={() => unduhBerkas('SOAL_SAYA.md', soalToMarkdown(soalList))}
+                  disabled={soalList.length === 0}
+                  className="flex items-center justify-center gap-2.5 p-3.5 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 rounded-xl font-semibold text-xs transition-colors shadow-xs"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Ekspor Soal Saya (Markdown)</span>
+                </button>
+
+                <button
                   onClick={() => exportToJson(identitas, masterList, soalList)}
                   className="flex items-center justify-center gap-2.5 p-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-semibold text-xs transition-colors shadow-xs"
                 >
@@ -436,7 +530,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                 onChange={(e) => setPasteContent(e.target.value)}
                 placeholder={
                   pasteTarget === 'soal'
-                    ? 'Salin dan tempel baris tabel soal di sini (No [Tab] Kunci [Tab] Rumusan Soal [Tab] Pilihan A [Tab] Pilihan B [Tab] Pilihan C [Tab] Pilihan D)...'
+                    ? 'Tempel teks Markdown soal (## Soal 1 / Tipe: PG / Kunci: B / Soal: ... / A. ...) ATAU baris tabel dari spreadsheet (No [Tab] Kunci [Tab] Soal [Tab] A [Tab] B ...)'
                     : 'Salin dan tempel baris tabel kisi-kisi di sini (No [Tab] Elemen [Tab] CP [Tab] IPK [Tab] Materi [Tab] Indikator)...'
                 }
                 rows={7}
