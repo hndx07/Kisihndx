@@ -131,4 +131,28 @@
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+
+  /* Kartu soal: setiap kartu tepat 1 halaman A4 portrait (diskala otomatis oleh JS) */
+  .kartu-page {
+    width: 186mm;
+    height: 274mm;
+    overflow: hidden !important;
+    margin: 0 auto !important;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .kartu-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .kartu-page > * {
+    max-width: none !important;
+    margin: 0 !important;
+    transform-origin: top left;
+    box-sizing: border-box;
+  }
 }

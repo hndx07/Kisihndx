@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTempatTanggal } from '../utils/tempatTanggal';
 import { IdentitasSekolahGuru, DataSoalItem } from '../types';
 import { KurikulumMerdekaLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
@@ -315,7 +316,7 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
             <p className="text-[11px] text-slate-600">NBM: {identitas.nbmKepalaSekolah !== '-' ? identitas.nbmKepalaSekolah : '....................'}</p>
           </div>
           <div>
-            <p className="text-slate-600">{identitas.tempatPenyusunan}, {identitas.tanggalPenyusunan}</p>
+            <p className="text-slate-600">{getTempatTanggal(identitas).teks}</p>
             <p className="font-bold text-slate-900">Guru Penyusun / Pengampu</p>
             <div className="h-16"></div>
             <p className="font-bold text-slate-900 underline">{identitas.penyusun}</p>

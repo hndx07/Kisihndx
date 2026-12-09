@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { getTempatTanggal } from '../utils/tempatTanggal';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation } from '../types';
 import { KurikulumMerdekaLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
@@ -67,25 +68,79 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
     validatorCatatan: 'Sesuai dengan capaian pembelajaran dan indikator'
   };
 
+  // ---- Paksa setiap kartu soal muat 1 halaman A4 (portrait) ----
+  // Area cetak A4 = 210x297 mm dikurangi margin @page (10mm atas/bawah, 12mm kiri/kanan)
+  const PAGE_W_MM = 186;
+  const PAGE_H_MM = 274;
+  const MM_TO_PX = 96 / 25.4;
+
+  const resetFit = useCallback(() => {
+    document.querySelectorAll<HTMLElement>('.kartu-page').forEach((page) => {
+      const card = page.firstElementChild as HTMLElement | null;
+      if (!card) return;
+      card.style.width = '';
+      card.style.transform = '';
+      card.style.transformOrigin = '';
+      page.style.width = '';
+    });
+  }, []);
+
+  const fitAllCards = useCallback(() => {
+    const availH = PAGE_H_MM * MM_TO_PX * 0.975; // margin aman 2.5%
+    document.querySelectorAll<HTMLElement>('.kartu-page').forEach((page) => {
+      const card = page.firstElementChild as HTMLElement | null;
+      if (!card) return;
+      page.style.width = PAGE_W_MM + 'mm';
+      card.style.transformOrigin = 'top left';
+      let scale = 1;
+      for (let i = 0; i < 40; i++) {
+        // lebar logis diperlebar saat diskala, supaya hasil skala tepat selebar halaman
+        card.style.width = PAGE_W_MM / scale + 'mm';
+        card.style.transform = scale < 1 ? `scale(${scale})` : '';
+        if (card.offsetHeight * scale <= availH || scale <= 0.4) break;
+        scale = Math.round((scale - 0.02) * 100) / 100;
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const mql = window.matchMedia ? window.matchMedia('print') : null;
+    const onMql = (e: MediaQueryListEvent) => (e.matches ? fitAllCards() : resetFit());
+    window.addEventListener('beforeprint', fitAllCards);
+    window.addEventListener('afterprint', resetFit);
+    mql?.addEventListener?.('change', onMql);
+    return () => {
+      window.removeEventListener('beforeprint', fitAllCards);
+      window.removeEventListener('afterprint', resetFit);
+      mql?.removeEventListener?.('change', onMql);
+    };
+  }, [fitAllCards, resetFit]);
+
+  const doPrint = () => {
+    fitAllCards();
+    requestAnimationFrame(() => {
+      window.print();
+      resetFit();
+    });
+  };
+
   const handlePrint = (all: boolean = false) => {
     if (all) {
       setPrintAllMode(true);
       setTimeout(() => {
-        window.print();
+        doPrint();
         setPrintAllMode(false);
       }, 300);
     } else {
-      window.print();
+      doPrint();
     }
   };
 
   const renderSingleCard = (soal: DataSoalItem, master: DataMasterItem, isBatch = false) => {
     return (
+      <div key={soal.no} className={`kartu-page ${isBatch ? 'mb-8 print:mb-0' : ''}`}>
       <div 
-        key={soal.no} 
-        className={`bg-white border-2 border-slate-900 rounded-lg p-4 sm:p-5 shadow-xs text-xs font-sans text-slate-900 max-w-4xl mx-auto print:max-w-none print:mx-0 print:p-2 print:rounded-none print:border print:border-black print:shadow-none print:break-inside-avoid ${
-          isBatch ? 'break-after-page mb-8 print:mb-0' : ''
-        }`}
+        className="bg-white border-2 border-slate-900 rounded-lg p-4 sm:p-5 shadow-xs text-xs font-sans text-slate-900 max-w-4xl mx-auto print:max-w-none print:mx-0 print:p-2 print:rounded-none print:border print:border-black print:shadow-none"
       >
         {/* 1. Official School Header (KOP RESMI) */}
         <KopDokumenResmi identitas={identitas} className="mb-1.5 print:mb-1" />
@@ -175,7 +230,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="font-bold text-slate-700">Tanggal Asesmen:</span>
-                <span className="text-slate-900">{identitas.tanggalPenyusunan}</span>
+                <span className="text-slate-900">{getTempatTanggal(identitas).tanggal}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="font-bold text-slate-700">Dimensi Deep Learning:</span>
@@ -385,13 +440,14 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
             <p className="text-[10px] text-slate-600">NBM: {identitas.nbmKepalaSekolah !== '-' ? identitas.nbmKepalaSekolah : '....................'}</p>
           </div>
           <div>
-            <p className="text-slate-600">{identitas.tempatPenyusunan}, {identitas.tanggalPenyusunan}</p>
+            <p className="text-slate-600">{getTempatTanggal(identitas).teks}</p>
             <p className="font-bold text-slate-900">Guru Penyusun / Pengampu</p>
             <div className="h-14"></div>
             <p className="font-bold text-slate-900 underline">{identitas.penyusun}</p>
             <p className="text-[10px] text-slate-600">NIP/NBM: {identitas.nbmPenyusun !== '-' ? identitas.nbmPenyusun : identitas.nipPenyusun !== '-' ? identitas.nipPenyusun : '....................'}</p>
           </div>
         </div>
+      </div>
       </div>
     );
   };
