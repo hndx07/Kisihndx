@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActiveTab, IdentitasSekolahGuru, DataMasterItem, DataSoalItem } from '../types';
+import { AppLogo } from './Logos';
 import { UserCheck, Database, HelpCircle, Printer, CheckCircle2, AlertTriangle, FileSpreadsheet, RotateCcw, ArrowRight } from 'lucide-react';
 
 interface BerandaViewProps {
@@ -38,7 +39,7 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
       no: 1,
       tab: 'identitas',
       judul: 'Identitas',
-      ket: 'Data sekolah, guru, dan asesmen untuk kop dokumen cetak.',
+      ket: 'Mulai dari kosong: isi data sekolah, jenjang, kelas, dan guru untuk kop dokumen cetak.',
       status: identitasLengkap ? 'Sudah terisi' : 'Belum lengkap',
       selesai: identitasLengkap,
       tombol: identitasLengkap ? 'Periksa' : 'Isi Sekarang',
@@ -79,12 +80,16 @@ export const BerandaView: React.FC<BerandaViewProps> = ({
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
       {/* Ringkasan */}
-      <section className="rounded-2xl bg-obsidian text-white p-5 sm:p-6">
-        <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-sky">Selamat datang</p>
-        <h1 className="text-xl sm:text-2xl font-black leading-tight mt-1">Aplikasi Kartu Soal & Kisi-Kisi Integratif</h1>
-        <p className="text-sm text-slate-300 mt-2">
-          Susun data master dan data soal sekali, lalu cetak naskah soal, kartu soal, kisi-kisi, dan lampiran dalam satu alur.
-        </p>
+      <section className="rounded-2xl bg-obsidian text-white p-5 sm:p-6 flex items-start gap-4">
+        <AppLogo size={64} className="shrink-0 hidden sm:block" />
+        <div className="min-w-0">
+          <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-sky">Selamat datang</p>
+          <h1 className="text-xl sm:text-2xl font-black leading-tight mt-1">Aplikasi Kartu Soal & Kisi-Kisi Integratif</h1>
+          <p className="text-sm text-slate-300 mt-2">
+            Untuk guru SD/MI, SMP/MTs, SMA/MA, dan SMK/MAK. Susun data master dan data soal sekali, lalu cetak naskah soal,
+            kartu soal, kisi-kisi, dan lampiran dalam satu alur.
+          </p>
+        </div>
       </section>
 
       {/* Peringatan jika jumlah tidak sama */}

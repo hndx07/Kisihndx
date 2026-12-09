@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { kurikulumFase } from '../utils/jenjang';
 import { getTempatTanggal } from '../utils/tempatTanggal';
 import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation } from '../types';
@@ -146,10 +147,10 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
         <div className="flex items-center justify-between pb-2 border-b-2 border-slate-900 gap-3">
           <div>
             <h2 className="text-base font-black tracking-tight uppercase leading-tight text-slate-900">
-              KARTU SOAL {identitas.namaJenjangTesLengkap.toUpperCase()}
+              KARTU SOAL {(identitas.namaJenjangTesLengkap || 'ASESMEN').toUpperCase()}
             </h2>
             <div className="text-[11px] font-semibold text-slate-600">
-              TAHUN AJARAN {identitas.tahunAjaran} · {identitas.mataPelajaran}
+              {[identitas.tahunAjaran && `TAHUN AJARAN ${identitas.tahunAjaran}`, identitas.mataPelajaran].filter(Boolean).join(' · ')}
             </div>
           </div>
           <div className="shrink-0 flex items-center gap-3">
@@ -177,7 +178,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
             <div className="flex">
               <span className="w-32 font-bold text-slate-700">Kurikulum / Fase</span>
               <span className="w-3">:</span>
-              <span className="font-semibold text-slate-900">{identitas.kurikulum} ({identitas.fase})</span>
+              <span className="font-semibold text-slate-900">{kurikulumFase(identitas)}</span>
             </div>
           </div>
           <div className="space-y-1">
@@ -189,7 +190,7 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
             <div className="flex">
               <span className="w-28 font-bold text-slate-700">Jumlah Soal</span>
               <span className="w-3">:</span>
-              <span className="font-semibold text-slate-900">{identitas.jumlahSoal} Butir</span>
+              <span className="font-semibold text-slate-900">{identitas.jumlahSoal || soalList.length} Butir</span>
             </div>
             <div className="flex">
               <span className="w-28 font-bold text-slate-700">Penyusun</span>

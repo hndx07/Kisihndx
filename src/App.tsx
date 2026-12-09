@@ -10,6 +10,7 @@ import { IntegratedUploadModal } from './components/IntegratedUploadModal';
 import { DeepLearningAnalyzerModal } from './components/DeepLearningAnalyzerModal';
 import { DonasiView } from './components/DonasiView';
 import { AppFooter } from './components/AppFooter';
+import { AppLogo } from './components/Logos';
 import { FileSpreadsheet, Sparkles, Home, UserCheck, Database, HelpCircle, Printer, Check } from 'lucide-react';
 
 const NAV: { id: ActiveTab; label: string; step?: number; icon: React.ElementType }[] = [
@@ -29,8 +30,21 @@ function muatLokal<T>(key: string, fallback: T): T {
   }
 }
 
+// Pengguna lama mungkin menyimpan identitas bawaan versi lama (SMK Muhammadiyah Bawang) tanpa pernah mengubahnya.
+// Data itu dikosongkan; data yang sudah diubah/diisi sendiri oleh guru tidak disentuh.
+const identitasBawaanLamaUtuh = (i: Partial<IdentitasSekolahGuru>) =>
+  i.namaSekolah === 'SMK MUHAMMADIYAH BAWANG' &&
+  i.kepalaSekolah === 'Imam Pamungkas, S.Pd., M.Si.' &&
+  i.penyusun === 'Hendra Setiawan, S.Pd.' &&
+  i.mataPelajaran === 'Bahasa Inggris';
+
+function muatIdentitas(): IdentitasSekolahGuru {
+  const saved = muatLokal<IdentitasSekolahGuru>('kumer_identitas', defaultIdentitas);
+  return identitasBawaanLamaUtuh(saved) ? defaultIdentitas : { ...defaultIdentitas, ...saved };
+}
+
 export function App() {
-  const [identitas, setIdentitas] = useState<IdentitasSekolahGuru>(() => muatLokal('kumer_identitas', defaultIdentitas));
+  const [identitas, setIdentitas] = useState<IdentitasSekolahGuru>(muatIdentitas);
   const [masterList, setMasterList] = useState<DataMasterItem[]>(() => muatLokal('kumer_masterList', defaultMasterList));
   const [soalList, setSoalList] = useState<DataSoalItem[]>(() => muatLokal('kumer_soalList', defaultSoalList));
   const [validationData, setValidationData] = useState<KartuSoalValidation>(() => muatLokal('kumer_validationData', {}));
@@ -104,12 +118,12 @@ export function App() {
   };
 
   const handleReset = () => {
-    if (window.confirm('Kembalikan semua data ke data contoh (50 soal)? Data yang Anda isi akan hilang.')) {
+    if (window.confirm('Kosongkan identitas dan kembalikan Data Master & Data Soal ke contoh (50 soal)? Data yang Anda isi akan hilang.')) {
       setIdentitas(defaultIdentitas);
       setMasterList(defaultMasterList);
       setSoalList(defaultSoalList);
       setValidationData({});
-      showNotification('Data dikembalikan ke data contoh.');
+      showNotification('Identitas dikosongkan, soal dikembalikan ke contoh.');
     }
   };
 
@@ -124,11 +138,14 @@ export function App() {
       {/* Header: satu baris judul + dua aksi global, lalu navigasi (desktop) */}
       <header className="print:hidden bg-obsidian text-white sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-          <button onClick={() => pindah('beranda')} className="text-left min-w-0">
-            <div className="font-black text-sm sm:text-base leading-tight truncate">Kisi-Kisi & Kartu Soal</div>
-            <div className="text-[11px] sm:text-xs text-slate-400 truncate font-mono">
-              Kartu soal & kisi-kisi integratif
-            </div>
+          <button onClick={() => pindah('beranda')} className="text-left min-w-0 flex items-center gap-2.5" aria-label="Ke Beranda">
+            <AppLogo size={36} className="shrink-0" />
+            <span className="min-w-0">
+              <span className="block font-black text-sm sm:text-base leading-tight truncate">Kisi-Kisi & Kartu Soal</span>
+              <span className="block text-[11px] sm:text-xs text-slate-400 truncate font-mono">
+                Untuk guru SD · SMP · SMA/SMK/MA
+              </span>
+            </span>
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -277,6 +294,7 @@ export function App() {
         soalList={soalList}
         mataPelajaran={identitas.mataPelajaran}
         kelas={identitas.kelas}
+        jenjangSekolah={identitas.jenjangSekolah}
         onAddGeneratedQuestion={handleAddGeneratedQuestion}
       />
     </div>

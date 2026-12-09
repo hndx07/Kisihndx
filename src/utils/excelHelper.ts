@@ -13,6 +13,7 @@ export function exportToExcel(
   const identitasRows = [
     ['DATA SEKOLAH & GURU PENYUSUN', ''],
     ['Nama Sekolah', identitas.namaSekolah],
+    ['Jenjang Sekolah', identitas.jenjangSekolah || ''],
     ['Kepala Sekolah', identitas.kepalaSekolah],
     ['NBM Kepala Sekolah', identitas.nbmKepalaSekolah],
     ['NIP Kepala Sekolah', identitas.nipKepalaSekolah],
@@ -151,7 +152,7 @@ export function exportToExcel(
   const wsPetunjuk = XLSX.utils.aoa_to_sheet(petunjukRows);
   XLSX.utils.book_append_sheet(wb, wsPetunjuk, 'PETUNJUK FORMAT TKA');
 
-  const filename = customFilename || `Kisi_dan_Kartu_Soal_${identitas.mataPelajaran.replace(/\s+/g, '_')}_${identitas.jenjangTes}.xlsx`;
+  const filename = customFilename || `Kisi_dan_Kartu_Soal_${(identitas.mataPelajaran || 'Mapel').replace(/\s+/g, '_')}_${identitas.jenjangTes || 'Asesmen'}.xlsx`;
   XLSX.writeFile(wb, filename);
 }
 
@@ -191,6 +192,14 @@ export async function parseExcelFile(file: File): Promise<{
       const val = String(row[1] || '').trim();
 
       if (key.includes('nama sekolah')) partialIdentitas.namaSekolah = val;
+      else if (key.includes('jenjang sekolah')) {
+        const v = val.toUpperCase();
+        partialIdentitas.jenjangSekolah = v.includes('SMK') || v.includes('MAK') ? 'SMK/MAK'
+          : v.includes('SMA') || v === 'MA' || v.includes('ALIYAH') ? 'SMA/MA'
+          : v.includes('SMP') || v.includes('MTS') || v.includes('TSANAWIYAH') ? 'SMP/MTs'
+          : v.includes('SD') || v === 'MI' || v.includes('IBTIDAIYAH') ? 'SD/MI'
+          : '';
+      }
       else if (key.includes('kepala sekolah') && !key.includes('nbm') && !key.includes('nip')) partialIdentitas.kepalaSekolah = val;
       else if (key.includes('nbm kepala')) partialIdentitas.nbmKepalaSekolah = val;
       else if (key.includes('nip kepala')) partialIdentitas.nipKepalaSekolah = val;
@@ -426,7 +435,7 @@ export function exportToJson(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Backup_Kisi_KartuSoal_${identitas.mataPelajaran.replace(/\s+/g, '_')}_${identitas.jenjangTes}.json`;
+  a.download = `Backup_Kisi_KartuSoal_${(identitas.mataPelajaran || 'Mapel').replace(/\s+/g, '_')}_${identitas.jenjangTes || 'Asesmen'}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }

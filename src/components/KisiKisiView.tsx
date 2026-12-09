@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { teksKelasSemester, labelKompetensi } from '../utils/jenjang';
 import { getTempatTanggal } from '../utils/tempatTanggal';
 import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem } from '../types';
@@ -111,10 +112,10 @@ export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
         <div className="flex items-center justify-between pb-2 border-b-2 border-slate-900 gap-3">
           <div className="flex-1">
             <h1 className="text-base sm:text-lg font-black tracking-tight uppercase leading-tight text-slate-900">
-              KISI-KISI DAN SOAL {identitas.namaJenjangTesLengkap.toUpperCase()}
+              KISI-KISI DAN SOAL {(identitas.namaJenjangTesLengkap || 'ASESMEN').toUpperCase()}
             </h1>
             <p className="text-xs font-semibold text-slate-600 mt-0.5">
-              TAHUN AJARAN {identitas.tahunAjaran} · {identitas.mataPelajaran}
+              {[identitas.tahunAjaran && `TAHUN AJARAN ${identitas.tahunAjaran}`, identitas.mataPelajaran].filter(Boolean).join(' · ')}
             </p>
           </div>
 
@@ -137,19 +138,19 @@ export const KisiKisiView: React.FC<KisiKisiViewProps> = ({
             <span className="font-semibold text-slate-900">{identitas.mataPelajaran}</span>
           </div>
           <div className="flex">
-            <span className="w-36 font-bold text-slate-700">Kompetensi Keahlian</span>
+            <span className="w-36 font-bold text-slate-700">{labelKompetensi(identitas.jenjangSekolah)}</span>
             <span className="w-3">:</span>
             <span className="font-semibold text-slate-900">{identitas.kompetensiKeahlian}</span>
           </div>
           <div className="flex">
             <span className="w-36 font-bold text-slate-700">Bentuk Tes</span>
             <span className="w-3">:</span>
-            <span className="font-semibold text-slate-900">{identitas.bentukTes} ({identitas.jumlahSoal} Butir)</span>
+            <span className="font-semibold text-slate-900">{identitas.bentukTes} ({identitas.jumlahSoal || soalList.length} Butir)</span>
           </div>
           <div className="flex">
             <span className="w-36 font-bold text-slate-700">Kelas / Semester</span>
             <span className="w-3">:</span>
-            <span className="font-semibold text-slate-900">{identitas.kelas} / {identitas.semester} ({identitas.fase})</span>
+            <span className="font-semibold text-slate-900">{teksKelasSemester(identitas)}</span>
           </div>
           <div className="flex">
             <span className="w-36 font-bold text-slate-700">Alokasi Waktu</span>

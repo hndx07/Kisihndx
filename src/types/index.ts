@@ -11,6 +11,8 @@ export type JenjangTes =
   | 'DIAGNOSTIK' // Asesmen Diagnostik
   | 'UJIAN_SEKOLAH'; // Ujian Sekolah
 
+export type JenjangSekolah = '' | 'SD/MI' | 'SMP/MTs' | 'SMA/MA' | 'SMK/MAK';
+
 export type TipePilihanGanda = 
   | 'PG_SEDERHANA'     // Soal Pilihan Ganda sederhana dari option A sampai E (1 Kunci)
   | 'PGK_MCMA'          // Soal Pilihan Ganda Kompleks MCMA (Multiple Choices Multiple Answers) lima pernyataan
@@ -25,6 +27,7 @@ export type LevelKognitif = 'L1 (LOTS)' | 'L2 (MOTS)' | 'L3 (HOTS)';
 
 export interface IdentitasSekolahGuru {
   namaSekolah: string;
+  jenjangSekolah?: JenjangSekolah;
   instansiAtas1?: string;
   instansiAtas2?: string;
   akreditasi?: string;
@@ -48,7 +51,7 @@ export interface IdentitasSekolahGuru {
   semester: string;
   kompetensiKeahlian: string;
   bentukTes: string;
-  jenjangTes: JenjangTes;
+  jenjangTes: JenjangTes | '';
   namaJenjangTesLengkap: string;
   jumlahSoal: number;
   alokasiWaktu: string;

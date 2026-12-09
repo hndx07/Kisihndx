@@ -1,43 +1,50 @@
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem } from '../types';
 
+/** Identitas awal: SEMUA kosong. Guru mengisi sendiri sesuai sekolah dan jenjangnya. */
 export const defaultIdentitas: IdentitasSekolahGuru = {
-  namaSekolah: 'SMK MUHAMMADIYAH BAWANG',
-  instansiAtas1: 'MAJLIS PENDIDIKAN DASAR DAN MENENGAH',
-  instansiAtas2: 'DAERAH MUHAMMADIYAH BATANG',
-  akreditasi: 'T E R A K R E D I T A S I  “A”',
-  alamatSekolah: 'Jl. Bawang-Sukorejo Km 01 Ds. Jlamprang Kec. Bawang Kab. Batang.',
-  emailSekolah: 'smkmuhbawang@gmail.com',
-  websiteSekolah: 'www.smkmuhiba.sch.id',
-  kontakSekolah: 'Kode Pos. 51274 Telp. (0285) 4486909 Fax. (0285) 4486899',
-  logoUrl: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgzWdtCjCcX2chJuhLX_26N5MmkVK-1SkyO7kgXznQQJPQa6_TB_EJzD1WWpztg7yX9RBRE7rGn0t2Z3FdG06mwwT6pQix8t6vnlcOBm_EgGl9z0jeJemJkppP0KIIjkXGksQvaCLh2dz-gOF6a2H213VQBL6Am8Elhmd76OOnphogk-EoTTbkYbg0TQJhv/s512/34690.png',
-  kepalaSekolah: 'Imam Pamungkas, S.Pd., M.Si.',
-  nbmKepalaSekolah: '-',
-  nipKepalaSekolah: '-',
-  mataPelajaran: 'Bahasa Inggris',
-  kurikulum: 'Kurikulum Merdeka',
-  fase: 'Fase F (Kelas XI - XII)',
-  kelas: 'XI',
-  semester: 'Gasal',
-  kompetensiKeahlian: 'XI / Semua Kompetensi Keahlian',
-  bentukTes: 'Pilihan Ganda',
-  jenjangTes: 'ASTS',
-  namaJenjangTesLengkap: 'Asesmen Sumatif Tengah Semester (ASTS)',
-  jumlahSoal: 50,
-  alokasiWaktu: '90 Menit',
-  tahunAjaran: '2025/2026',
-  penyusun: 'Hendra Setiawan, S.Pd.',
-  nipPenyusun: '-',
-  nbmPenyusun: '-',
-  bukuSumber: 'Modul Bahasa Inggris Fase F, Internet, English for Change',
-  tanggalPenyusunan: '10 Maret 2026',
-  tempatPenyusunan: 'Bawang, Batang',
-  pendekatan: 'Deep Learning (Mindful, Meaningful, Joyful Learning)',
+  namaSekolah: '',
+  jenjangSekolah: '',
+  instansiAtas1: '',
+  instansiAtas2: '',
+  akreditasi: '',
+  alamatSekolah: '',
+  emailSekolah: '',
+  websiteSekolah: '',
+  kontakSekolah: '',
+  logoUrl: '',
+  kepalaSekolah: '',
+  nbmKepalaSekolah: '',
+  nipKepalaSekolah: '',
+  labelNomorKepala: 'NIP',
+  nomorKepala: '',
+  labelNomorPenyusun: 'NIP',
+  nomorPenyusun: '',
+  mataPelajaran: '',
+  kurikulum: '',
+  fase: '',
+  kelas: '',
+  semester: '',
+  kompetensiKeahlian: '',
+  bentukTes: '',
+  jenjangTes: '',
+  namaJenjangTesLengkap: '',
+  jumlahSoal: 0,
+  alokasiWaktu: '',
+  tahunAjaran: '',
+  penyusun: '',
+  nipPenyusun: '',
+  nbmPenyusun: '',
+  bukuSumber: '',
+  tanggalPenyusunan: '',
+  tempatPenyusunan: '',
+  pendekatan: '',
 };
 
 // ---- Identitas SEKOLAH (terpisah dari identitas guru/tes) ----
-// Bidang-bidang ini yang dikosongkan/dipulihkan oleh tombol di halaman Identitas.
+// Bidang-bidang ini yang dikosongkan/diisi oleh pilihan "Data Sekolah" di halaman Identitas.
 export const SCHOOL_FIELDS = [
   'namaSekolah',
+  'jenjangSekolah',
   'instansiAtas1',
   'instansiAtas2',
   'akreditasi',
@@ -52,15 +59,59 @@ export const SCHOOL_FIELDS = [
   'tempatPenyusunan',
 ] as const;
 
-/** Semua identitas sekolah kosong, dipakai guru dari sekolah lain. */
-export const identitasSekolahKosong: Partial<IdentitasSekolahGuru> = Object.fromEntries(
-  SCHOOL_FIELDS.map((k) => [k, ''])
-) as Partial<IdentitasSekolahGuru>;
+/** Semua identitas sekolah kosong. */
+export const identitasSekolahKosong: Partial<IdentitasSekolahGuru> = {
+  namaSekolah: '',
+  jenjangSekolah: '',
+  instansiAtas1: '',
+  instansiAtas2: '',
+  akreditasi: '',
+  alamatSekolah: '',
+  emailSekolah: '',
+  websiteSekolah: '',
+  kontakSekolah: '',
+  logoUrl: '',
+  kepalaSekolah: '',
+  nbmKepalaSekolah: '',
+  nipKepalaSekolah: '',
+  labelNomorKepala: 'NIP',
+  nomorKepala: '',
+  tempatPenyusunan: '',
+};
 
-/** Identitas sekolah bawaan (SMK Muhammadiyah Bawang). */
-export const identitasSekolahBawaan: Partial<IdentitasSekolahGuru> = Object.fromEntries(
-  SCHOOL_FIELDS.map((k) => [k, defaultIdentitas[k]])
-) as Partial<IdentitasSekolahGuru>;
+export const LOGO_SMK_MUHAMMADIYAH_BAWANG =
+  'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgzWdtCjCcX2chJuhLX_26N5MmkVK-1SkyO7kgXznQQJPQa6_TB_EJzD1WWpztg7yX9RBRE7rGn0t2Z3FdG06mwwT6pQix8t6vnlcOBm_EgGl9z0jeJemJkppP0KIIjkXGksQvaCLh2dz-gOF6a2H213VQBL6Am8Elhmd76OOnphogk-EoTTbkYbg0TQJhv/s512/34690.png';
+
+/** Data sekolah bawaan: HANYA dipakai bila guru memilihnya di kolom "Data Sekolah". */
+export const identitasSekolahBawaan: Partial<IdentitasSekolahGuru> = {
+  namaSekolah: 'SMK MUHAMMADIYAH BAWANG',
+  jenjangSekolah: 'SMK/MAK',
+  instansiAtas1: 'MAJLIS PENDIDIKAN DASAR DAN MENENGAH',
+  instansiAtas2: 'DAERAH MUHAMMADIYAH BATANG',
+  akreditasi: 'T E R A K R E D I T A S I  “A”',
+  alamatSekolah: 'Jl. Bawang-Sukorejo Km 01 Ds. Jlamprang Kec. Bawang Kab. Batang.',
+  emailSekolah: 'smkmuhbawang@gmail.com',
+  websiteSekolah: 'www.smkmuhiba.sch.id',
+  kontakSekolah: 'Kode Pos. 51274 Telp. (0285) 4486909 Fax. (0285) 4486899',
+  logoUrl: LOGO_SMK_MUHAMMADIYAH_BAWANG,
+  kepalaSekolah: 'Imam Pamungkas, S.Pd., M.Si.',
+  nbmKepalaSekolah: '',
+  nipKepalaSekolah: '',
+  labelNomorKepala: 'NBM',
+  nomorKepala: '',
+  tempatPenyusunan: 'Bawang, Batang',
+};
+
+export interface PresetSekolah {
+  id: string;
+  nama: string;
+  data: Partial<IdentitasSekolahGuru>;
+}
+
+/** Daftar pilihan di kolom "Data Sekolah". Mulai kosong; sekolah contoh hanya muncul sebagai pilihan. */
+export const PRESET_SEKOLAH: PresetSekolah[] = [
+  { id: 'smk-muhammadiyah-bawang', nama: 'SMK Muhammadiyah Bawang', data: identitasSekolahBawaan },
+];
 
 const cpMembaca1 = `By the end of Phase F, students use English to communicate with teachers, peers and others in a range of settings and for a range of purposes. They use and respond to open-ended questions and use strategies to initiate, sustain and conclude conversations and discussion. They understand and identify the main ideas and relevant details of discussions or presentations on a wide range of topics. They use English to express opinions on social issues and to discuss youth-related interests, behaviours and values across cultural contexts. They formulate opinions, make comparisons and evaluate perspectives. They employ self-correction and repair strategies, and use non-verbal elements such as gestures, speed and pitch to be understood in most contexts.`;
 

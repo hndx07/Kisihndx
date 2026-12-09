@@ -11,6 +11,7 @@ interface DeepLearningAnalyzerModalProps {
   soalList: DataSoalItem[];
   mataPelajaran: string;
   kelas: string;
+  jenjangSekolah?: string;
   onAddGeneratedQuestion?: (masterItem: DataMasterItem, soalItem: DataSoalItem) => void;
 }
 
@@ -21,6 +22,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   soalList,
   mataPelajaran,
   kelas,
+  jenjangSekolah,
   onAddGeneratedQuestion,
 }) => {
   const [activeTab, setActiveTab] = useState<'analytics' | 'ai-generator'>('analytics');
@@ -51,6 +53,9 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
     setGeneratedResult(null);
 
     try {
+      if (!mataPelajaran.trim() || !kelas.trim()) {
+        throw new Error('Isi dulu Mata Pelajaran dan Kelas di halaman Identitas agar soal sesuai jenjang.');
+      }
       if (!promptTopic.trim()) {
         throw new Error('Isi dulu topik / materi soal yang ingin dibuat.');
       }
@@ -60,7 +65,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
       }
 
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Buatkan 1 butir soal pilihan ganda mata pelajaran ${mataPelajaran} Kurikulum Merdeka untuk murid Kelas ${kelas} dengan pendekatan Deep Learning:
+      const prompt = `Buatkan 1 butir soal pilihan ganda mata pelajaran ${mataPelajaran} Kurikulum Merdeka untuk murid ${jenjangSekolah ? jenjangSekolah + ' ' : ''}Kelas ${kelas} (sesuaikan bahasa, konteks, dan tingkat kesulitan dengan usia dan jenjang murid) dengan pendekatan Deep Learning:
 Dimensi: ${selectedDimension}
 Topik/Materi: ${promptTopic}
 Format jawaban harus berupa JSON valid dengan struktur:
@@ -304,7 +309,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                     <Sparkles className="w-4 h-4 text-amber-500" />
                     <span>Generator Soal Deep Learning Berbasis AI (Gemini)</span>
                   </h4>
-                  <span className="text-[11px] text-indigo-700 font-medium">Kelas {kelas}</span>
+                  <span className="text-[11px] text-indigo-700 font-medium">{kelas ? `Kelas ${kelas}` : 'Kelas belum diisi'}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

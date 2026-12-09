@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { teksKelasSemester } from '../utils/jenjang';
 import { getTempatTanggal } from '../utils/tempatTanggal';
 import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataSoalItem } from '../types';
@@ -29,7 +30,7 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
       {/* Pengaturan cetak (tidak ikut tercetak) */}
       <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
         <div>
-          <h2 className="text-base font-black text-slate-900">Naskah Soal ({identitas.jenjangTes})</h2>
+          <h2 className="text-base font-black text-slate-900">Naskah Soal{identitas.jenjangTes ? ` (${identitas.jenjangTes})` : ''}</h2>
           <p className="text-sm text-slate-600">Pilih untuk siapa naskah ini, atur tata letak, lalu cetak.</p>
         </div>
 
@@ -88,10 +89,10 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
         {/* Sub-Header Judul Naskah Soal */}
         <div className="text-center py-1.5 border-b border-slate-800 print:border-black mb-2">
           <h2 className="text-sm sm:text-base font-black tracking-wider uppercase text-slate-900 leading-tight">
-            NASKAH SOAL {identitas.namaJenjangTesLengkap.toUpperCase()}
+            NASKAH SOAL {(identitas.namaJenjangTesLengkap || 'ASESMEN').toUpperCase()}
           </h2>
           <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-700 mt-0.5">
-            TAHUN AJARAN {identitas.tahunAjaran}
+            {identitas.tahunAjaran ? `TAHUN AJARAN ${identitas.tahunAjaran}` : ''}
           </div>
         </div>
 
@@ -107,7 +108,7 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
             <div className="flex">
               <span className="w-28 font-bold text-slate-700">Tingkat / Semester</span>
               <span className="w-3">:</span>
-              <span className="font-semibold text-slate-900">Kelas {identitas.kelas} ({identitas.semester}) / {identitas.fase}</span>
+              <span className="font-semibold text-slate-900">{teksKelasSemester(identitas, true)}</span>
             </div>
             <div className="flex">
               <span className="w-28 font-bold text-slate-700">Kurikulum</span>

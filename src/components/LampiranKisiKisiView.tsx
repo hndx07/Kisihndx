@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { teksKelasSemester } from '../utils/jenjang';
 import { getTempatTanggal } from '../utils/tempatTanggal';
 import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataSoalItem } from '../types';
@@ -48,10 +49,10 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
               LAMPIRAN KISI-KISI : INSTRUMEN / BUTIR SOAL
             </h1>
             <h2 className="text-xs sm:text-sm font-bold text-slate-800 tracking-wide mt-0.5">
-              {identitas.namaJenjangTesLengkap.toUpperCase()}
+              {(identitas.namaJenjangTesLengkap || 'ASESMEN').toUpperCase()}
             </h2>
             <p className="text-[11px] font-semibold text-slate-600">
-              TAHUN AJARAN {identitas.tahunAjaran} · {identitas.mataPelajaran}
+              {[identitas.tahunAjaran && `TAHUN AJARAN ${identitas.tahunAjaran}`, identitas.mataPelajaran].filter(Boolean).join(' · ')}
             </p>
           </div>
 
@@ -66,7 +67,7 @@ export const LampiranKisiKisiView: React.FC<LampiranKisiKisiViewProps> = ({
           </div>
           <div>
             <span className="text-slate-500 block">Kelas / Semester:</span>
-            <strong className="text-slate-900">{identitas.kelas} / {identitas.semester}</strong>
+            <strong className="text-slate-900">{teksKelasSemester(identitas)}</strong>
           </div>
           <div>
             <span className="text-slate-500 block">Bentuk Soal:</span>

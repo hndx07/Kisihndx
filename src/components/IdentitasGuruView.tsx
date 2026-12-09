@@ -1,9 +1,10 @@
 import React from 'react';
-import { IdentitasSekolahGuru, JenjangTes } from '../types';
+import { IdentitasSekolahGuru, JenjangTes, JenjangSekolah } from '../types';
 import { KopDokumenResmi } from './KopDokumenResmi';
 import { resolveNomor, PILIHAN_LABEL_NOMOR } from '../utils/nomorPegawai';
-import { identitasSekolahKosong, identitasSekolahBawaan } from '../data/defaultData';
-import { Check, Trash2, RotateCcw, ImagePlus } from 'lucide-react';
+import { identitasSekolahKosong, PRESET_SEKOLAH, SCHOOL_FIELDS } from '../data/defaultData';
+import { DAFTAR_JENJANG, kelasUntukJenjang, faseUntukKelas, labelKompetensi, placeholderKompetensi } from '../utils/jenjang';
+import { Check, Trash2, ImagePlus } from 'lucide-react';
 
 interface IdentitasGuruViewProps {
   identitas: IdentitasSekolahGuru;
@@ -89,8 +90,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleJenjangChange = (jenjang: JenjangTes) => {
-    let namaLengkap = 'Asesmen Sumatif Tengah Semester (ASTS)';
+  const handleJenjangChange = (jenjang: JenjangTes | '') => {
+    let namaLengkap = '';
     if (jenjang === 'TKA') namaLengkap = 'Tes Kemampuan Akademik (TKA)';
     else if (jenjang === 'ASTS') namaLengkap = 'Asesmen Sumatif Tengah Semester (ASTS)';
     else if (jenjang === 'ASAJ') namaLengkap = 'Asesmen Sumatif Akhir Jenjang (ASAJ)';
@@ -133,16 +134,44 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const handleHapusIdentitasSekolah = () => {
-    if (!window.confirm('Hapus semua identitas sekolah (nama, kop, alamat, logo, kepala sekolah, tempat)? Data guru, soal, dan master tidak ikut terhapus.')) return;
-    const baru = { ...formData, ...identitasSekolahKosong } as IdentitasSekolahGuru;
-    setFormData(baru);
+  const adaIsiSekolah = SCHOOL_FIELDS.some((k) => String(formData[k] ?? '').trim() !== '');
+
+  // Kolom "Data Sekolah": kosong / sekolah contoh / diisi manual (dibaca dari isi formulir)
+  const presetAktif = (() => {
+    if (!adaIsiSekolah) return '';
+    const cocok = PRESET_SEKOLAH.find((p) =>
+      SCHOOL_FIELDS.every((k) => String(formData[k] ?? '') === String(p.data[k] ?? ''))
+    );
+    return cocok ? cocok.id : 'manual';
+  })();
+
+  const handlePilihDataSekolah = (id: string) => {
+    if (id === 'manual') return;
+    if (adaIsiSekolah && presetAktif !== id) {
+      const pesan = id === ''
+        ? 'Kosongkan semua identitas sekolah (nama, kop, alamat, logo, kepala sekolah, tempat)? Data guru, soal, dan master tidak ikut terhapus.'
+        : 'Isi identitas sekolah dengan data contoh ini? Isian sekolah yang sudah ada akan diganti.';
+      if (!window.confirm(pesan)) return;
+    }
+    const sumber = id === '' ? identitasSekolahKosong : PRESET_SEKOLAH.find((p) => p.id === id)?.data;
+    if (!sumber) return;
+    setFormData((prev) => ({ ...prev, ...sumber } as IdentitasSekolahGuru));
   };
 
-  const handlePakaiBawaan = () => {
-    if (!window.confirm('Isi identitas sekolah dengan data bawaan SMK Muhammadiyah Bawang?')) return;
-    const baru = { ...formData, ...identitasSekolahBawaan } as IdentitasSekolahGuru;
-    setFormData(baru);
+  const handleJenjangSekolahChange = (jenjang: JenjangSekolah) => {
+    setFormData((prev) => {
+      const kelasValid = kelasUntukJenjang(jenjang).some((k) => k.value === prev.kelas);
+      return {
+        ...prev,
+        jenjangSekolah: jenjang,
+        kelas: kelasValid ? prev.kelas : '',
+        fase: kelasValid ? prev.fase : '',
+      };
+    });
+  };
+
+  const handleKelasChange = (kelas: string) => {
+    setFormData((prev) => ({ ...prev, kelas, fase: faseUntukKelas(kelas) || prev.fase }));
   };
 
   return (
@@ -169,27 +198,38 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <span className="font-black text-xs text-slate-900 uppercase tracking-wide">
-              Pratinjau Kop Dokumen Siap Cetak (Resmi Sesuai Contoh)
+              Pratinjau Kop Dokumen Siap Cetak
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleHapusIdentitasSekolah}
-            className="text-[11px] font-bold text-red-700 hover:text-red-900 flex items-center gap-1 bg-red-50 px-2.5 py-1 rounded border border-red-200 transition-colors cursor-pointer"
+            onClick={() => handlePilihDataSekolah('')}
+            disabled={!adaIsiSekolah}
+            className="text-[11px] font-bold text-red-700 hover:text-red-900 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 bg-red-50 px-2.5 py-1 rounded border border-red-200 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Hapus Identitas Sekolah</span>
+            <span>Kosongkan Data Sekolah</span>
           </button>
-          <button
-            type="button"
-            onClick={handlePakaiBawaan}
-            className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200 transition-colors cursor-pointer"
+        </div>
+
+        {/* Pilihan Data Sekolah: mulai kosong, sekolah contoh hanya muncul bila dipilih */}
+        <div className="mb-3 grid grid-cols-1 sm:grid-cols-3 gap-2 items-center bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <label htmlFor="pilih-data-sekolah" className="font-bold text-xs text-slate-800">
+            Data Sekolah
+            <span className="block text-[10px] font-normal text-slate-500">Isi sendiri di bawah, atau pilih contoh.</span>
+          </label>
+          <select
+            id="pilih-data-sekolah"
+            value={presetAktif}
+            onChange={(e) => handlePilihDataSekolah(e.target.value)}
+            className="sm:col-span-2 w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-xs text-slate-800 font-semibold"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Isi Contoh Sekolah (SMK Muhammadiyah Bawang)</span>
-          </button>
-          </div>
+            <option value="">Kosong (isi sendiri)</option>
+            {PRESET_SEKOLAH.map((p) => (
+              <option key={p.id} value={p.id}>{p.nama} (contoh)</option>
+            ))}
+            {presetAktif === 'manual' && <option value="manual">Diisi manual</option>}
+          </select>
         </div>
 
         {/* The Live Rendered Kop Component */}
@@ -328,9 +368,31 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               <input
                 type="text"
                 value={formData.namaSekolah}
+                placeholder="Nama sekolah / madrasah"
                 onChange={(e) => handleChange('namaSekolah', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 font-semibold text-slate-800"
               />
+            </div>
+          </div>
+
+          {/* Row: Jenjang Sekolah */}
+          <div className="grid grid-cols-1 md:grid-cols-3 p-3 bg-white hover:bg-blue-50/30 transition-colors">
+            <label htmlFor="jenjang-sekolah" className="font-bold text-slate-800 self-center">
+              <span>Jenjang Sekolah</span>
+              <span className="block text-[10px] text-blue-600 font-normal">Menyesuaikan pilihan kelas dan fase</span>
+            </label>
+            <div className="md:col-span-2">
+              <select
+                id="jenjang-sekolah"
+                value={formData.jenjangSekolah || ''}
+                onChange={(e) => handleJenjangSekolahChange(e.target.value as JenjangSekolah)}
+                className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800 font-semibold"
+              >
+                <option value="">— Pilih jenjang —</option>
+                {DAFTAR_JENJANG.map((j) => (
+                  <option key={j.value} value={j.value}>{j.label}</option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -341,6 +403,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               <input
                 type="text"
                 value={formData.kepalaSekolah}
+                placeholder="Nama kepala sekolah beserta gelar"
                 onChange={(e) => handleChange('kepalaSekolah', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
@@ -366,6 +429,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               <input
                 type="text"
                 value={formData.mataPelajaran}
+                placeholder="mis. Matematika, IPAS, Bahasa Indonesia"
                 onChange={(e) => handleChange('mataPelajaran', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 font-bold text-blue-900"
               />
@@ -381,6 +445,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 onChange={(e) => handleChange('kurikulum', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800 font-medium"
               >
+                <option value="">— Pilih kurikulum —</option>
                 <option value="Kurikulum Merdeka">Kurikulum Merdeka</option>
                 <option value="Merdeka Belajar">Merdeka Belajar</option>
                 <option value="Kurikulum 2013 Revisi">Kurikulum 2013 Revisi</option>
@@ -391,6 +456,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 onChange={(e) => handleChange('pendekatan', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800 font-medium"
               >
+                <option value="">— Pilih pendekatan —</option>
                 <option value="Deep Learning (Mindful, Meaningful, Joyful Learning)">Deep Learning (Mindful, Meaningful, Joyful)</option>
                 <option value="Pendekatan Saintifik & HOTS">Pendekatan Saintifik & HOTS</option>
                 <option value="Pembelajaran Berdiferensiasi">Pembelajaran Berdiferensiasi</option>
@@ -407,9 +473,10 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             <div className="md:col-span-2">
               <select
                 value={formData.jenjangTes}
-                onChange={(e) => handleJenjangChange(e.target.value as JenjangTes)}
+                onChange={(e) => handleJenjangChange(e.target.value as JenjangTes | '')}
                 className="w-full px-3 py-1.5 bg-amber-50 border-2 border-amber-300 rounded-md focus:ring-2 focus:ring-amber-500 font-bold text-amber-950"
               >
+                <option value="">— Pilih jenis asesmen —</option>
                 <optgroup label="Kurikulum Merdeka & Tes Akademik (Resmi)">
                   <option value="TKA">TKA - Tes Kemampuan Akademik (Standar Seleksi / Evaluasi)</option>
                   <option value="ASTS">ASTS - Asesmen Sumatif Tengah Semester</option>
@@ -434,27 +501,31 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             <label className="font-bold text-slate-800 self-center">Kelas, Semester & Fase</label>
             <div className="md:col-span-2 grid grid-cols-3 gap-2">
               <select
+                aria-label="Kelas"
                 value={formData.kelas}
-                onChange={(e) => handleChange('kelas', e.target.value)}
+                onChange={(e) => handleKelasChange(e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               >
-                <option value="X">Kelas X</option>
-                <option value="XI">Kelas XI</option>
-                <option value="XII">Kelas XII</option>
+                <option value="">— Kelas —</option>
+                {kelasUntukJenjang(formData.jenjangSekolah).map((k) => (
+                  <option key={k.value} value={k.value}>{k.label}</option>
+                ))}
               </select>
 
               <select
+                aria-label="Semester"
                 value={formData.semester}
                 onChange={(e) => handleChange('semester', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               >
+                <option value="">— Semester —</option>
                 <option value="Gasal">Gasal / Ganjil</option>
                 <option value="Genap">Genap</option>
               </select>
 
               <input
                 type="text"
-                placeholder="Fase (e.g. Fase F)"
+                placeholder="Fase (otomatis, bisa diubah)"
                 value={formData.fase}
                 onChange={(e) => handleChange('fase', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
@@ -464,11 +535,15 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
 
           {/* Row: Kelas / Kompetensi */}
           <div className="grid grid-cols-1 md:grid-cols-3 p-3 bg-white hover:bg-blue-50/30 transition-colors">
-            <label className="font-bold text-slate-800 self-center">Kelas / Kompetensi Keahlian</label>
+            <label className="font-bold text-slate-800 self-center">
+              {labelKompetensi(formData.jenjangSekolah)}
+              <span className="block text-[10px] text-slate-500 font-normal">Opsional</span>
+            </label>
             <div className="md:col-span-2">
               <input
                 type="text"
                 value={formData.kompetensiKeahlian}
+                placeholder={placeholderKompetensi(formData.jenjangSekolah)}
                 onChange={(e) => handleChange('kompetensiKeahlian', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
@@ -480,10 +555,12 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             <label className="font-bold text-slate-800 self-center">Bentuk Tes & Jumlah Soal</label>
             <div className="md:col-span-2 grid grid-cols-3 gap-2">
               <select
+                aria-label="Bentuk tes"
                 value={formData.bentukTes}
                 onChange={(e) => handleChange('bentukTes', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               >
+                <option value="">— Bentuk tes —</option>
                 <option value="Pilihan Ganda">Pilihan Ganda</option>
                 <option value="Pilihan Ganda Kompleks">Pilihan Ganda Kompleks</option>
                 <option value="Uraian / Essay">Uraian / Essay</option>
@@ -492,8 +569,10 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
 
               <input
                 type="number"
-                value={formData.jumlahSoal}
-                onChange={(e) => handleChange('jumlahSoal', parseInt(e.target.value, 10) || 50)}
+                min={0}
+                placeholder="Jumlah soal"
+                value={formData.jumlahSoal || ''}
+                onChange={(e) => handleChange('jumlahSoal', parseInt(e.target.value, 10) || 0)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
 
@@ -501,7 +580,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 type="text"
                 value={formData.alokasiWaktu}
                 onChange={(e) => handleChange('alokasiWaktu', e.target.value)}
-                placeholder="Alokasi Waktu"
+                placeholder="Alokasi waktu (mis. 90 Menit)"
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
             </div>
@@ -514,6 +593,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               <input
                 type="text"
                 value={formData.tahunAjaran}
+                placeholder="mis. 2026/2027"
                 onChange={(e) => handleChange('tahunAjaran', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800 font-semibold"
               />
@@ -548,6 +628,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               <input
                 type="text"
                 value={formData.bukuSumber}
+                placeholder="Buku / modul / sumber belajar yang dipakai"
                 onChange={(e) => handleChange('bukuSumber', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
               />
@@ -567,7 +648,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               />
               <input
                 type="text"
-                placeholder="Tanggal (e.g. 10 Maret 2026)"
+                placeholder="Tanggal (mis. 10 Desember 2026)"
                 value={formData.tanggalPenyusunan}
                 onChange={(e) => handleChange('tanggalPenyusunan', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
