@@ -19,7 +19,8 @@ import {
   Printer, 
   FileText,
   HelpCircle,
-  Play
+  Play,
+  Upload
 } from 'lucide-react';
 
 interface MediaEditorViewProps {
@@ -73,6 +74,40 @@ export const MediaEditorView: React.FC<MediaEditorViewProps> = ({
     setDraftEmbedCode(activeSoal.embedCode || '');
     setDraftCaption(activeSoal.mediaCaption || '');
   }, [selectedNo, activeSoal]);
+
+  // Upload gambar dari perangkat: diperkecil lalu disimpan sebagai data URL (tersimpan di browser)
+  const handleUploadGambar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      window.alert('File harus berupa gambar (png, jpg, webp, svg, gif).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onload = () => {
+        const maxSide = 1000;
+        const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const png = file.type === 'image/png' || file.type === 'image/svg+xml' || file.type === 'image/gif';
+        if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setDraftMediaType('image');
+        setDraftEmbedCode('');
+        setDraftMediaUrl(canvas.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85));
+        if (!draftCaption) setDraftCaption(`Gambar ${selectedNo}`);
+      };
+      img.onerror = () => window.alert('Gambar tidak bisa dibaca.');
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSaveMedia = () => {
     const updated = soalList.map(item => {
@@ -393,6 +428,35 @@ export const MediaEditorView: React.FC<MediaEditorViewProps> = ({
             {/* 2. Media Inputs */}
             {draftMediaType !== 'none' && (
               <div className="space-y-3 pt-2">
+                {/* Upload gambar manual dari perangkat (disimpan di browser) */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <label className="font-bold text-xs text-slate-800 block mb-1.5">
+                    Upload Gambar Manual (disimpan di browser):
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Pilih Gambar</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleUploadGambar} />
+                    </label>
+                    {draftMediaUrl.startsWith('data:image') && (
+                      <>
+                        <img src={draftMediaUrl} alt="Gambar terunggah" className="h-12 w-auto border border-slate-300 rounded bg-white" />
+                        <button
+                          type="button"
+                          onClick={() => setDraftMediaUrl('')}
+                          className="text-red-700 font-bold text-xs px-2 py-1.5 border border-red-300 rounded bg-red-50 cursor-pointer"
+                        >
+                          Hapus Gambar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-slate-500 mt-1.5">
+                    Gambar otomatis diperkecil (maks 1000 px) dan baru tersimpan ke soal setelah menekan tombol Simpan. Tidak diunggah ke server.
+                  </p>
+                </div>
+
                 {/* Direct URL input */}
                 <div>
                   <label className="font-bold text-xs text-slate-800 block mb-1">
@@ -400,10 +464,12 @@ export const MediaEditorView: React.FC<MediaEditorViewProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={draftMediaUrl}
+                    value={draftMediaUrl.startsWith('data:') ? '' : draftMediaUrl}
                     onChange={(e) => setDraftMediaUrl(e.target.value)}
                     placeholder={
-                      draftMediaType === 'image' 
+                      draftMediaUrl.startsWith('data:')
+                        ? '(gambar dari perangkat dipakai; isi URL untuk menggantinya)'
+                        : draftMediaType === 'image' 
                         ? 'Contoh: https://domain.com/gambar-soal.png atau URL web' 
                         : draftMediaType === 'audio' 
                         ? 'Contoh: https://domain.com/audio-listening.mp3' 

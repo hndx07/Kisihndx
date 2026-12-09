@@ -36,6 +36,11 @@ export interface IdentitasSekolahGuru {
   kepalaSekolah: string;
   nbmKepalaSekolah: string;
   nipKepalaSekolah: string;
+  // Nomor pegawai yang bisa diedit bebas (NBM / NIP / NUPTK / lainnya)
+  labelNomorKepala?: string;
+  nomorKepala?: string;
+  labelNomorPenyusun?: string;
+  nomorPenyusun?: string;
   mataPelajaran: string;
   kurikulum: string;
   fase: string;

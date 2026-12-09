@@ -1,7 +1,9 @@
 import React from 'react';
 import { IdentitasSekolahGuru, JenjangTes } from '../types';
 import { KopDokumenResmi } from './KopDokumenResmi';
-import { ArrowLeft, Save, Upload, FileSpreadsheet, Check, School, UserCheck, ChevronDown, ChevronUp } from 'lucide-react';
+import { resolveNomor, PILIHAN_LABEL_NOMOR } from '../utils/nomorPegawai';
+import { identitasSekolahKosong, identitasSekolahBawaan } from '../data/defaultData';
+import { ArrowLeft, Save, Upload, FileSpreadsheet, Check, School, UserCheck, ChevronDown, ChevronUp, Trash2, RotateCcw, ImagePlus } from 'lucide-react';
 
 interface IdentitasGuruViewProps {
   identitas: IdentitasSekolahGuru;
@@ -9,6 +11,52 @@ interface IdentitasGuruViewProps {
   onBackToMenu: () => void;
   onOpenUpload: () => void;
 }
+
+// Pilihan jenis nomor (NBM/NIP/NUPTK/...) + nomor yang bisa diedit bebas
+const NomorPegawaiInput: React.FC<{
+  label: string;
+  nomor: string;
+  onChange: (label: string, nomor: string) => void;
+}> = ({ label, nomor, onChange }) => {
+  const preset = PILIHAN_LABEL_NOMOR.includes(label);
+  const [lainnya, setLainnya] = React.useState(!preset && label !== '');
+  const selectVal = lainnya || (!preset && label !== '') ? 'LAINNYA' : label === '' ? 'TANPA' : label;
+  const cls = 'w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800';
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <select
+        value={selectVal}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === 'LAINNYA') { setLainnya(true); onChange(preset ? '' : label, nomor); }
+          else if (v === 'TANPA') { setLainnya(false); onChange('', nomor); }
+          else { setLainnya(false); onChange(v, nomor); }
+        }}
+        className={cls}
+      >
+        {PILIHAN_LABEL_NOMOR.map((l) => <option key={l} value={l}>{l}</option>)}
+        <option value="LAINNYA">Lainnya (tulis sendiri)</option>
+        <option value="TANPA">Tanpa label</option>
+      </select>
+      {selectVal === 'LAINNYA' && (
+        <input
+          type="text"
+          placeholder="Nama nomor, mis. NRK"
+          value={label}
+          onChange={(e) => onChange(e.target.value, nomor)}
+          className={cls}
+        />
+      )}
+      <input
+        type="text"
+        placeholder="Nomor (kosongkan untuk titik-titik)"
+        value={nomor}
+        onChange={(e) => onChange(label, e.target.value)}
+        className={`${cls} ${selectVal === 'LAINNYA' ? '' : 'sm:col-span-2'}`}
+      />
+    </div>
+  );
+};
 
 export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
   identitas,
@@ -53,6 +101,43 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
     onUpdateIdentitas(formData);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2500);
+  };
+
+  // Logo diperkecil (maks 300px) lalu disimpan sebagai data URL di browser
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 300;
+        const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+        canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        handleChange('logoUrl', canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => window.alert('File gambar tidak bisa dibaca.');
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleHapusIdentitasSekolah = () => {
+    if (!window.confirm('Hapus semua identitas sekolah (nama, kop, alamat, logo, kepala sekolah, tempat)? Data guru, soal, dan master tidak ikut terhapus.')) return;
+    const baru = { ...formData, ...identitasSekolahKosong } as IdentitasSekolahGuru;
+    setFormData(baru);
+    onUpdateIdentitas(baru);
+  };
+
+  const handlePakaiBawaan = () => {
+    if (!window.confirm('Isi identitas sekolah dengan data bawaan SMK Muhammadiyah Bawang?')) return;
+    const baru = { ...formData, ...identitasSekolahBawaan } as IdentitasSekolahGuru;
+    setFormData(baru);
+    onUpdateIdentitas(baru);
   };
 
   return (
@@ -102,6 +187,23 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
               Pratinjau Kop Dokumen Siap Cetak (Resmi Sesuai Contoh)
             </span>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleHapusIdentitasSekolah}
+            className="text-[11px] font-bold text-red-700 hover:text-red-900 flex items-center gap-1 bg-red-50 px-2.5 py-1 rounded border border-red-200 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Hapus Identitas Sekolah</span>
+          </button>
+          <button
+            type="button"
+            onClick={handlePakaiBawaan}
+            className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Pakai Bawaan SMK Muhammadiyah Bawang</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowKopConfig(!showKopConfig)}
@@ -110,6 +212,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             <span>{showKopConfig ? 'Sembunyikan Pengaturan Kop' : 'Atur Detail Kop Surat'}</span>
             {showKopConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
+          </div>
         </div>
 
         {/* The Live Rendered Kop Component */}
@@ -126,7 +229,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Instansi Atas Baris 1:</label>
                 <input
                   type="text"
-                  value={formData.instansiAtas1 || 'MAJLIS PENDIDIKAN DASAR DAN MENENGAH'}
+                  value={formData.instansiAtas1 || ''}
+                  placeholder="Contoh: DINAS PENDIDIKAN / YAYASAN"
                   onChange={(e) => handleChange('instansiAtas1', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -135,7 +239,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Instansi Atas Baris 2:</label>
                 <input
                   type="text"
-                  value={formData.instansiAtas2 || 'DAERAH MUHAMMADIYAH BATANG'}
+                  value={formData.instansiAtas2 || ''}
+                  placeholder="Contoh: KABUPATEN / CABANG"
                   onChange={(e) => handleChange('instansiAtas2', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -144,7 +249,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Status Akreditasi:</label>
                 <input
                   type="text"
-                  value={formData.akreditasi || 'T E R A K R E D I T A S I  “A”'}
+                  value={formData.akreditasi || ''}
+                  placeholder="Contoh: TERAKREDITASI “A”"
                   onChange={(e) => handleChange('akreditasi', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -153,7 +259,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Alamat Lengkap Sekolah:</label>
                 <input
                   type="text"
-                  value={formData.alamatSekolah || 'Jl. Bawang-Sukorejo Km 01 Ds. Jlamprang Kec. Bawang Kab. Batang.'}
+                  value={formData.alamatSekolah || ''}
+                  placeholder="Alamat lengkap sekolah"
                   onChange={(e) => handleChange('alamatSekolah', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -162,7 +269,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Email Sekolah:</label>
                 <input
                   type="text"
-                  value={formData.emailSekolah || 'smkmuhbawang@gmail.com'}
+                  value={formData.emailSekolah || ''}
+                  placeholder="email@sekolah.sch.id"
                   onChange={(e) => handleChange('emailSekolah', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -171,7 +279,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Website Sekolah:</label>
                 <input
                   type="text"
-                  value={formData.websiteSekolah || 'www.smkmuhiba.sch.id'}
+                  value={formData.websiteSekolah || ''}
+                  placeholder="www.sekolah.sch.id"
                   onChange={(e) => handleChange('websiteSekolah', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
@@ -180,18 +289,44 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 <label className="font-semibold text-slate-700 block mb-1">Kontak Telp, Fax & Kode Pos:</label>
                 <input
                   type="text"
-                  value={formData.kontakSekolah || 'Kode Pos. 51274 Telp. (0285) 4486909 Fax. (0285) 4486899'}
+                  value={formData.kontakSekolah || ''}
+                  placeholder="Kode Pos, Telp, Fax"
                   onChange={(e) => handleChange('kontakSekolah', e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="font-semibold text-slate-700 block mb-1">URL Logo Sekolah (Gambar Resmi):</label>
+                <label className="font-semibold text-slate-700 block mb-1">Logo Sekolah:</label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="w-16 h-16 border border-slate-300 rounded bg-white flex items-center justify-center overflow-hidden">
+                    {formData.logoUrl ? (
+                      <img src={formData.logoUrl} alt="Logo" className="max-w-full max-h-full object-contain" />
+                    ) : (
+                      <span className="text-[10px] text-slate-400 text-center px-1">Belum ada logo</span>
+                    )}
+                  </div>
+                  <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded flex items-center gap-1.5">
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>Upload Logo</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                  </label>
+                  {formData.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => handleChange('logoUrl', '')}
+                      className="text-red-700 hover:text-red-900 font-bold px-2 py-1.5 border border-red-300 rounded bg-red-50 cursor-pointer"
+                    >
+                      Hapus Logo
+                    </button>
+                  )}
+                  <span className="text-[10px] text-slate-500">Disimpan di browser ini (tidak diunggah ke server).</span>
+                </div>
                 <input
                   type="text"
-                  value={formData.logoUrl || 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgzWdtCjCcX2chJuhLX_26N5MmkVK-1SkyO7kgXznQQJPQa6_TB_EJzD1WWpztg7yX9RBRE7rGn0t2Z3FdG06mwwT6pQix8t6vnlcOBm_EgGl9z0jeJemJkppP0KIIjkXGksQvaCLh2dz-gOF6a2H213VQBL6Am8Elhmd76OOnphogk-EoTTbkYbg0TQJhv/s512/34690.png'}
+                  value={formData.logoUrl && !formData.logoUrl.startsWith('data:') ? formData.logoUrl : ''}
+                  placeholder="atau tempel URL gambar logo (https://...)"
                   onChange={(e) => handleChange('logoUrl', e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs font-mono"
+                  className="mt-2 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs font-mono"
                 />
               </div>
             </div>
@@ -235,23 +370,14 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             </div>
           </div>
 
-          {/* Row: NBM / NIP Kepala Sekolah */}
+          {/* Row: Nomor Kepala Sekolah (NBM / NIP / lainnya) */}
           <div className="grid grid-cols-1 md:grid-cols-3 p-3 bg-slate-50/50 hover:bg-blue-50/30 transition-colors">
-            <label className="font-bold text-slate-800 self-center">NBM / NIP Kepala Sekolah</label>
-            <div className="md:col-span-2 grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                placeholder="NBM Kepala Sekolah"
-                value={formData.nbmKepalaSekolah}
-                onChange={(e) => handleChange('nbmKepalaSekolah', e.target.value)}
-                className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
-              />
-              <input
-                type="text"
-                placeholder="NIP (opsional)"
-                value={formData.nipKepalaSekolah}
-                onChange={(e) => handleChange('nipKepalaSekolah', e.target.value)}
-                className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
+            <label className="font-bold text-slate-800 self-center">Nomor Kepala Sekolah (NBM / NIP / lainnya)</label>
+            <div className="md:col-span-2">
+              <NomorPegawaiInput
+                label={resolveNomor(formData, 'kepala').label}
+                nomor={resolveNomor(formData, 'kepala').nomor}
+                onChange={(label, nomor) => setFormData(prev => ({ ...prev, labelNomorKepala: label, nomorKepala: nomor }))}
               />
             </div>
           </div>
@@ -428,15 +554,12 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
                 onChange={(e) => handleChange('penyusun', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800 font-semibold"
               />
-              <input
-                type="text"
-                placeholder="NIP / NBM Penyusun"
-                value={formData.nbmPenyusun !== '-' ? formData.nbmPenyusun : formData.nipPenyusun}
-                onChange={(e) => {
-                  handleChange('nipPenyusun', e.target.value);
-                  handleChange('nbmPenyusun', e.target.value);
-                }}
-                className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"
+            </div>
+            <div className="md:col-start-2 md:col-span-2">
+              <NomorPegawaiInput
+                label={resolveNomor(formData, 'penyusun').label}
+                nomor={resolveNomor(formData, 'penyusun').nomor}
+                onChange={(label, nomor) => setFormData(prev => ({ ...prev, labelNomorPenyusun: label, nomorPenyusun: nomor }))}
               />
             </div>
           </div>
@@ -460,7 +583,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             <div className="md:col-span-2 grid grid-cols-2 gap-2">
               <input
                 type="text"
-                placeholder="Tempat (e.g. Bawang)"
+                placeholder="Tempat (mis. nama kota/kabupaten)"
                 value={formData.tempatPenyusunan}
                 onChange={(e) => handleChange('tempatPenyusunan', e.target.value)}
                 className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 text-slate-800"

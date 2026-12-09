@@ -76,22 +76,19 @@ export function App() {
   const [isDeepLearningModalOpen, setIsDeepLearningModalOpen] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
 
-  // Sync to local storage
-  useEffect(() => {
-    localStorage.setItem('kumer_identitas', JSON.stringify(identitas));
-  }, [identitas]);
+  // Sync to local storage (aman bila penyimpanan browser penuh, mis. banyak gambar diunggah)
+  const simpanLokal = (key: string, value: unknown) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      setNotification('Penyimpanan browser penuh. Hapus gambar yang tidak perlu atau perkecil ukuran gambar.');
+    }
+  };
 
-  useEffect(() => {
-    localStorage.setItem('kumer_masterList', JSON.stringify(masterList));
-  }, [masterList]);
-
-  useEffect(() => {
-    localStorage.setItem('kumer_soalList', JSON.stringify(soalList));
-  }, [soalList]);
-
-  useEffect(() => {
-    localStorage.setItem('kumer_validationData', JSON.stringify(validationData));
-  }, [validationData]);
+  useEffect(() => { simpanLokal('kumer_identitas', identitas); }, [identitas]);
+  useEffect(() => { simpanLokal('kumer_masterList', masterList); }, [masterList]);
+  useEffect(() => { simpanLokal('kumer_soalList', soalList); }, [soalList]);
+  useEffect(() => { simpanLokal('kumer_validationData', validationData); }, [validationData]);
 
   const showNotification = (msg: string) => {
     setNotification(msg);
@@ -466,8 +463,6 @@ export function App() {
       <footer className="print:hidden bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700">{identitas.namaSekolah}</span>
-            <span>·</span>
             <span>Kurikulum Merdeka</span>
             <span>·</span>
             <span className="text-indigo-600 font-semibold">Deep Learning Kemendikdasmen</span>

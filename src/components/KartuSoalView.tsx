@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getTempatTanggal } from '../utils/tempatTanggal';
+import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataMasterItem, DataSoalItem, KartuSoalValidation } from '../types';
 import { KurikulumMerdekaLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
@@ -437,14 +438,14 @@ export const KartuSoalView: React.FC<KartuSoalViewProps> = ({
             <p className="font-bold text-slate-900">Kepala {identitas.namaSekolah}</p>
             <div className="h-14"></div>
             <p className="font-bold text-slate-900 underline">{identitas.kepalaSekolah}</p>
-            <p className="text-[10px] text-slate-600">NBM: {identitas.nbmKepalaSekolah !== '-' ? identitas.nbmKepalaSekolah : '....................'}</p>
+            <p className="text-[10px] text-slate-600">{formatNomorTtd(identitas, 'kepala')}</p>
           </div>
           <div>
             <p className="text-slate-600">{getTempatTanggal(identitas).teks}</p>
             <p className="font-bold text-slate-900">Guru Penyusun / Pengampu</p>
             <div className="h-14"></div>
             <p className="font-bold text-slate-900 underline">{identitas.penyusun}</p>
-            <p className="text-[10px] text-slate-600">NIP/NBM: {identitas.nbmPenyusun !== '-' ? identitas.nbmPenyusun : identitas.nipPenyusun !== '-' ? identitas.nipPenyusun : '....................'}</p>
+            <p className="text-[10px] text-slate-600">{formatNomorTtd(identitas, 'penyusun')}</p>
           </div>
         </div>
       </div>
