@@ -3,13 +3,11 @@ import { IdentitasSekolahGuru, JenjangTes } from '../types';
 import { KopDokumenResmi } from './KopDokumenResmi';
 import { resolveNomor, PILIHAN_LABEL_NOMOR } from '../utils/nomorPegawai';
 import { identitasSekolahKosong, identitasSekolahBawaan } from '../data/defaultData';
-import { ArrowLeft, Save, Upload, FileSpreadsheet, Check, School, UserCheck, ChevronDown, ChevronUp, Trash2, RotateCcw, ImagePlus } from 'lucide-react';
+import { Check, Trash2, RotateCcw, ImagePlus } from 'lucide-react';
 
 interface IdentitasGuruViewProps {
   identitas: IdentitasSekolahGuru;
   onUpdateIdentitas: (updated: Partial<IdentitasSekolahGuru>) => void;
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
 }
 
 // Pilihan jenis nomor (NBM/NIP/NUPTK/...) + nomor yang bisa diedit bebas
@@ -61,16 +59,31 @@ const NomorPegawaiInput: React.FC<{
 export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
   identitas,
   onUpdateIdentitas,
-  onBackToMenu,
-  onOpenUpload,
 }) => {
   const [formData, setFormData] = React.useState<IdentitasSekolahGuru>(identitas);
   const [savedToast, setSavedToast] = React.useState(false);
-  const [showKopConfig, setShowKopConfig] = React.useState(false);
+  const lastSaved = React.useRef<string>(JSON.stringify(identitas));
 
+  // Data dari luar (impor / reset) menggantikan isian formulir
   React.useEffect(() => {
-    setFormData(identitas);
+    const incoming = JSON.stringify(identitas);
+    if (incoming !== lastSaved.current) {
+      lastSaved.current = incoming;
+      setFormData(identitas);
+    }
   }, [identitas]);
+
+  // Simpan otomatis 0,6 detik setelah berhenti mengetik
+  React.useEffect(() => {
+    const now = JSON.stringify(formData);
+    if (now === lastSaved.current) return;
+    const t = window.setTimeout(() => {
+      lastSaved.current = now;
+      onUpdateIdentitas(formData);
+      setSavedToast(true);
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [formData]);
 
   const handleChange = (field: keyof IdentitasSekolahGuru, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -95,12 +108,6 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
       jenjangTes: jenjang,
       namaJenjangTesLengkap: namaLengkap
     }));
-  };
-
-  const handleSave = () => {
-    onUpdateIdentitas(formData);
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 2500);
   };
 
   // Logo diperkecil (maks 300px) lalu disimpan sebagai data URL di browser
@@ -130,53 +137,31 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
     if (!window.confirm('Hapus semua identitas sekolah (nama, kop, alamat, logo, kepala sekolah, tempat)? Data guru, soal, dan master tidak ikut terhapus.')) return;
     const baru = { ...formData, ...identitasSekolahKosong } as IdentitasSekolahGuru;
     setFormData(baru);
-    onUpdateIdentitas(baru);
   };
 
   const handlePakaiBawaan = () => {
     if (!window.confirm('Isi identitas sekolah dengan data bawaan SMK Muhammadiyah Bawang?')) return;
     const baru = { ...formData, ...identitasSekolahBawaan } as IdentitasSekolahGuru;
     setFormData(baru);
-    onUpdateIdentitas(baru);
   };
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          onClick={onBackToMenu}
-          className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-5 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+      {/* Judul + status simpan otomatis */}
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-black text-slate-900">1. Identitas</h1>
+          <p className="text-sm text-slate-600">Isi data sekolah dan guru. Hasilnya dipakai di semua dokumen cetak.</p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full ${
+            savedToast ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+          }`}
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>BACK TO MAIN MENU</span>
-        </button>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-4 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload Terintegrasi</span>
-          </button>
-
-          <button
-            onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2.5 rounded-lg shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>Simpan Perubahan</span>
-          </button>
-        </div>
+          <Check className="w-3.5 h-3.5" />
+          {savedToast ? 'Tersimpan otomatis' : 'Perubahan tersimpan otomatis'}
+        </span>
       </div>
-
-      {savedToast && (
-        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-xs">
-          <Check className="w-4 h-4 text-emerald-600" />
-          <span className="font-semibold">Data Identitas Sekolah & Guru berhasil disimpan dan disinkronkan ke seluruh aplikasi!</span>
-        </div>
-      )}
 
       {/* Live Preview Kop Dokumen Siap Cetak (Sama persis dengan contoh resmi) */}
       <div className="bg-white rounded-xl shadow-xs border-2 border-slate-900 p-4 sm:p-5">
@@ -202,15 +187,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
             className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Pakai Bawaan SMK Muhammadiyah Bawang</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowKopConfig(!showKopConfig)}
-            className="text-[11px] font-bold text-blue-700 hover:text-blue-900 flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded border border-blue-200 transition-colors cursor-pointer"
-          >
-            <span>{showKopConfig ? 'Sembunyikan Pengaturan Kop' : 'Atur Detail Kop Surat'}</span>
-            {showKopConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <span>Isi Contoh Sekolah (SMK Muhammadiyah Bawang)</span>
           </button>
           </div>
         </div>
@@ -221,7 +198,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
         </div>
 
         {/* Expandable Kop Configuration Settings */}
-        {showKopConfig && (
+        {(
           <div className="mt-4 pt-4 border-t border-slate-200 space-y-3 bg-slate-50 p-3.5 rounded-lg text-xs">
             <h4 className="font-bold text-slate-800 mb-2">Detail Informasi Kop Dokumen Resmi:</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -337,7 +314,7 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
       {/* Main Table Form (Matching Style of Page 2 in screenshot) */}
       <div className="bg-white rounded-xl shadow-md border-2 border-slate-800 overflow-hidden">
         {/* Table Header Bar */}
-        <div className="bg-[#3B82F6] text-white py-2.5 px-4 font-black text-xs md:text-sm tracking-wider uppercase border-b-2 border-slate-800 flex items-center justify-between">
+        <div className="bg-blue-600 text-white py-2.5 px-4 font-black text-xs md:text-sm tracking-wider uppercase border-b-2 border-slate-800 flex items-center justify-between">
           <span>INPUT DATA SEKOLAH / GURU</span>
           <span className="text-[11px] font-normal text-blue-100 hidden sm:inline">Kurikulum Merdeka & Deep Learning</span>
         </div>
@@ -599,16 +576,8 @@ export const IdentitasGuruView: React.FC<IdentitasGuruViewProps> = ({
           </div>
         </div>
 
-        {/* Footer info in Card */}
-        <div className="bg-slate-100 p-3 text-[11px] text-slate-500 flex items-center justify-between">
-          <span>Otomatis terhubung dengan lembar Kisi-Kisi, Kartu Soal & Lampiran Soal</span>
-          <button
-            onClick={handleSave}
-            className="text-blue-700 hover:text-blue-900 font-bold flex items-center gap-1"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>Simpan</span>
-          </button>
+        <div className="bg-slate-100 p-3 text-xs text-slate-600">
+          Perubahan tersimpan otomatis dan langsung dipakai di Kisi-Kisi, Kartu Soal, dan Lampiran.
         </div>
       </div>
     </div>

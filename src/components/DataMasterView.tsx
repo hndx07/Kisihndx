@@ -1,365 +1,231 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DataMasterItem, DeepLearningDimension, LevelKognitif } from '../types';
-import { ArrowLeft, Upload, FileSpreadsheet, Search, Filter, Plus, Trash2, Edit3, Check, Sparkles, Layers } from 'lucide-react';
+import { Search, Plus, Trash2, Edit3, Check } from 'lucide-react';
 
 interface DataMasterViewProps {
   masterList: DataMasterItem[];
   onUpdateMasterList: (newList: DataMasterItem[]) => void;
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
 }
 
-export const DataMasterView: React.FC<DataMasterViewProps> = ({
-  masterList,
-  onUpdateMasterList,
-  onBackToMenu,
-  onOpenUpload,
-}) => {
+const levelOptions: LevelKognitif[] = ['L1 (LOTS)', 'L2 (MOTS)', 'L3 (HOTS)'];
+const deepLearningOptions: DeepLearningDimension[] = ['Mindful Learning', 'Meaningful Learning', 'Joyful Learning'];
+const kesukaranOptions: DataMasterItem['tingkatKesukaran'][] = ['Mudah', 'Sedang', 'HOTS / Sukar'];
+
+const inputCls =
+  'w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500';
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <label className="block">
+    <span className="block text-sm font-bold text-slate-700 mb-1">{label}</span>
+    {children}
+  </label>
+);
+
+export const DataMasterView: React.FC<DataMasterViewProps> = ({ masterList, onUpdateMasterList }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedElemen, setSelectedElemen] = useState<string>('ALL');
-  const [selectedDeepLearning, setSelectedDeepLearning] = useState<string>('ALL');
-  const [editingRowNo, setEditingRowNo] = useState<number | null>(null);
-  const [editBuffer, setEditBuffer] = useState<Partial<DataMasterItem>>({});
+  const [editingNo, setEditingNo] = useState<number | null>(null);
+  const [buffer, setBuffer] = useState<Partial<DataMasterItem>>({});
+  const editorRef = useRef<HTMLDivElement | null>(null);
 
-  const elemenOptions = ['Membaca - Memirsa', 'Menyimak - Berbicara', 'Menulis - Mempresentasikan'];
-  const deepLearningOptions: DeepLearningDimension[] = ['Mindful Learning', 'Meaningful Learning', 'Joyful Learning'];
-  const levelOptions: LevelKognitif[] = ['L1 (LOTS)', 'L2 (MOTS)', 'L3 (HOTS)'];
+  // Saran elemen diambil dari data yang ada, jadi cocok untuk semua mata pelajaran
+  const elemenOptions = Array.from(new Set(masterList.map((m) => m.elemen).filter(Boolean)));
 
-  const filteredList = masterList.filter(item => {
-    const matchesSearch = 
-      item.materi.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.indikatorSoal.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.ipk.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.capaianPembelajaran.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.no.toString() === searchTerm.trim();
-
-    const matchesElemen = selectedElemen === 'ALL' || item.elemen === selectedElemen;
-    const matchesDeep = selectedDeepLearning === 'ALL' || item.deepLearningDimension === selectedDeepLearning;
-
-    return matchesSearch && matchesElemen && matchesDeep;
+  const q = searchTerm.trim().toLowerCase();
+  const filtered = masterList.filter((m) => {
+    const cocokCari =
+      !q ||
+      m.materi.toLowerCase().includes(q) ||
+      m.indikatorSoal.toLowerCase().includes(q) ||
+      m.ipk.toLowerCase().includes(q) ||
+      m.capaianPembelajaran.toLowerCase().includes(q) ||
+      String(m.no) === q;
+    const cocokElemen = selectedElemen === 'ALL' || m.elemen === selectedElemen;
+    return cocokCari && cocokElemen;
   });
 
-  const handleStartEdit = (item: DataMasterItem) => {
-    setEditingRowNo(item.no);
-    setEditBuffer({ ...item });
+  useEffect(() => {
+    if (editingNo !== null) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [editingNo]);
+
+  const startEdit = (item: DataMasterItem) => {
+    setEditingNo(item.no);
+    setBuffer({ ...item });
   };
 
-  const handleSaveEdit = (no: number) => {
-    const updated = masterList.map(item => {
-      if (item.no === no) {
-        return { ...item, ...editBuffer } as DataMasterItem;
-      }
-      return item;
-    });
-    onUpdateMasterList(updated);
-    setEditingRowNo(null);
-    setEditBuffer({});
+  const cancelEdit = () => {
+    setEditingNo(null);
+    setBuffer({});
   };
 
-  const handleFillAllCP = (cpText: string) => {
-    if (!window.confirm('Terapkan Capaian Pembelajaran ini ke seluruh baris yang belum diisi?')) return;
-    const updated = masterList.map(item => ({
-      ...item,
-      capaianPembelajaran: item.capaianPembelajaran.trim() ? item.capaianPembelajaran : cpText
-    }));
-    onUpdateMasterList(updated);
+  const saveEdit = () => {
+    onUpdateMasterList(masterList.map((m) => (m.no === editingNo ? ({ ...m, ...buffer } as DataMasterItem) : m)));
+    cancelEdit();
   };
 
-  const handleAddNewRow = () => {
-    const nextNo = masterList.length > 0 ? Math.max(...masterList.map(m => m.no)) + 1 : 1;
-    const newItem: DataMasterItem = {
+  const addRow = () => {
+    const nextNo = masterList.length > 0 ? Math.max(...masterList.map((m) => m.no)) + 1 : 1;
+    const baru: DataMasterItem = {
       no: nextNo,
-      elemen: 'Membaca - Memirsa',
+      elemen: masterList[masterList.length - 1]?.elemen || '',
       capaianPembelajaran: masterList[0]?.capaianPembelajaran || '',
-      ipk: 'Menguraikan ide pokok dan informasi spesifik teks',
-      materi: 'Teks Interaksional',
-      indikatorSoal: 'Disajikan teks, murid dapat menentukan informasi rinci terkait isi materi',
+      ipk: '',
+      materi: '',
+      indikatorSoal: '',
       bentukTes: 'Pilihan Ganda',
       levelKognitif: 'L2 (MOTS)',
       deepLearningDimension: 'Mindful Learning',
-      tingkatKesukaran: 'Sedang'
+      tingkatKesukaran: 'Sedang',
     };
-    onUpdateMasterList([...masterList, newItem]);
-    handleStartEdit(newItem);
+    setSearchTerm('');
+    setSelectedElemen('ALL');
+    onUpdateMasterList([...masterList, baru]);
+    startEdit(baru);
   };
 
-  const handleDeleteRow = (no: number) => {
-    if (!window.confirm(`Hapus baris master soal No. ${no}?`)) return;
-    const updated = masterList.filter(m => m.no !== no).map((m, idx) => ({ ...m, no: idx + 1 }));
-    onUpdateMasterList(updated);
+  const deleteRow = (no: number) => {
+    if (!window.confirm(`Hapus baris No. ${no}?`)) return;
+    onUpdateMasterList(masterList.filter((m) => m.no !== no).map((m, i) => ({ ...m, no: i + 1 })));
+    if (editingNo === no) cancelEdit();
   };
+
+  const renderEditor = (no: number) => (
+    <div ref={editorRef} className="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+      <h3 className="font-black text-slate-900">Ubah Baris No. {no}</h3>
+
+      <Field label="Elemen / Aspek">
+        <input
+          list="daftar-elemen"
+          value={buffer.elemen || ''}
+          onChange={(e) => setBuffer({ ...buffer, elemen: e.target.value })}
+          className={inputCls}
+          placeholder="Ketik atau pilih elemen"
+        />
+        <datalist id="daftar-elemen">
+          {elemenOptions.map((e) => (
+            <option key={e} value={e} />
+          ))}
+        </datalist>
+      </Field>
+
+      <Field label="Capaian Pembelajaran (CP)">
+        <textarea rows={3} value={buffer.capaianPembelajaran || ''} onChange={(e) => setBuffer({ ...buffer, capaianPembelajaran: e.target.value })} className={inputCls} />
+      </Field>
+      <Field label="Tujuan / Indikator Pencapaian (IPK)">
+        <textarea rows={2} value={buffer.ipk || ''} onChange={(e) => setBuffer({ ...buffer, ipk: e.target.value })} className={inputCls} />
+      </Field>
+      <Field label="Materi">
+        <input value={buffer.materi || ''} onChange={(e) => setBuffer({ ...buffer, materi: e.target.value })} className={inputCls} />
+      </Field>
+      <Field label="Indikator Soal">
+        <textarea rows={2} value={buffer.indikatorSoal || ''} onChange={(e) => setBuffer({ ...buffer, indikatorSoal: e.target.value })} className={inputCls} />
+      </Field>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Bentuk Tes">
+          <input value={buffer.bentukTes || ''} onChange={(e) => setBuffer({ ...buffer, bentukTes: e.target.value })} className={inputCls} />
+        </Field>
+        <Field label="Level Kognitif">
+          <select value={buffer.levelKognitif} onChange={(e) => setBuffer({ ...buffer, levelKognitif: e.target.value as LevelKognitif })} className={inputCls}>
+            {levelOptions.map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+        </Field>
+        <Field label="Dimensi Deep Learning">
+          <select value={buffer.deepLearningDimension} onChange={(e) => setBuffer({ ...buffer, deepLearningDimension: e.target.value as DeepLearningDimension })} className={inputCls}>
+            {deepLearningOptions.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </Field>
+        <Field label="Tingkat Kesukaran">
+          <select value={buffer.tingkatKesukaran} onChange={(e) => setBuffer({ ...buffer, tingkatKesukaran: e.target.value as DataMasterItem['tingkatKesukaran'] })} className={inputCls}>
+            {kesukaranOptions.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </Field>
+      </div>
+
+      <div className="flex gap-2 justify-end pt-1">
+        <button onClick={cancelEdit} className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-sm rounded-xl min-h-11">
+          Batal
+        </button>
+        <button onClick={saveEdit} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center gap-1.5 min-h-11">
+          <Check className="w-4 h-4" />
+          <span>Simpan</span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-4">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight flex items-center gap-2">
-              <span>DATA MASTER (KISI-KISI UTAMA)</span>
-              <span className="text-xs font-semibold px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full">
-                {masterList.length} Baris
-              </span>
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Integrasi CP, Alur Tujuan (IPK), Indikator Soal & Dimensi Deep Learning
-            </p>
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-black text-slate-900">2. Data Master</h1>
+          <p className="text-sm text-slate-600">
+            Capaian pembelajaran, materi, dan indikator untuk setiap nomor soal ({masterList.length} baris).
+          </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload Terintegrasi</span>
-          </button>
-
-          <button
-            onClick={handleAddNewRow}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Baris</span>
-          </button>
-        </div>
+        <button onClick={addRow} className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 min-h-11">
+          <Plus className="w-4 h-4" />
+          <span>Tambah Baris</span>
+        </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+        <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
-            type="text"
-            placeholder="Cari materi, indikator, IPK, atau nomor soal..."
+            type="search"
+            placeholder="Cari materi, indikator, atau nomor"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-xs"
+            className={`${inputCls} pl-9`}
           />
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-medium">Elemen:</span>
-            <select
-              value={selectedElemen}
-              onChange={(e) => setSelectedElemen(e.target.value)}
-              className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700"
-            >
-              <option value="ALL">Semua Elemen</option>
-              {elemenOptions.map(e => <option key={e} value={e}>{e}</option>)}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-medium">Deep Learning:</span>
-            <select
-              value={selectedDeepLearning}
-              onChange={(e) => setSelectedDeepLearning(e.target.value)}
-              className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700"
-            >
-              <option value="ALL">Semua Dimensi</option>
-              {deepLearningOptions.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-          </div>
-        </div>
+        <select value={selectedElemen} onChange={(e) => setSelectedElemen(e.target.value)} className={`${inputCls} sm:w-60`} aria-label="Filter elemen">
+          <option value="ALL">Semua elemen</option>
+          {elemenOptions.map((e) => <option key={e} value={e}>{e}</option>)}
+        </select>
       </div>
 
-      {/* Master Spreadsheet Table (Styled like Page 3-6 of attached document) */}
-      <div className="bg-white rounded-xl shadow-xs border border-slate-300 overflow-hidden">
-        {/* Spreadsheet Top Banner Header */}
-        <div className="bg-[#0284C7] text-white px-4 py-2 font-black text-xs uppercase tracking-wider flex items-center justify-between border-b border-sky-800">
-          <span>INPUT DATA UNTUK KARTU SOAL & KISI-KISI</span>
-          <span className="text-[11px] font-medium text-sky-100">
-            Menampilkan {filteredList.length} dari {masterList.length} item
-          </span>
-        </div>
+      <p className="text-xs text-slate-500">Menampilkan {filtered.length} dari {masterList.length} baris</p>
 
-        <div className="overflow-x-auto max-h-[70vh]">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#E0F2FE] text-slate-800 font-bold sticky top-0 z-10 border-b border-sky-300 text-[11px]">
-              <tr>
-                <th className="p-2.5 border-r border-sky-200 text-center w-12 bg-sky-100">No</th>
-                <th className="p-2.5 border-r border-sky-200 w-36">Elemen</th>
-                <th className="p-2.5 border-r border-sky-200 min-w-[260px]">Capaian Pembelajaran (CP)</th>
-                <th className="p-2.5 border-r border-sky-200 min-w-[220px]">IPK (Alur Tujuan)</th>
-                <th className="p-2.5 border-r border-sky-200 min-w-[180px]">Materi</th>
-                <th className="p-2.5 border-r border-sky-200 min-w-[220px]">Indikator Soal</th>
-                <th className="p-2.5 border-r border-sky-200 w-28 text-center">Bentuk Tes</th>
-                <th className="p-2.5 border-r border-sky-200 w-32 text-center">Deep Learning / Level</th>
-                <th className="p-2.5 text-center w-20">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-800">
-              {filteredList.map((item) => {
-                const isEditing = editingRowNo === item.no;
-
-                if (isEditing) {
-                  return (
-                    <tr key={item.no} className="bg-amber-50/70 border-2 border-amber-400">
-                      <td className="p-2 border-r border-slate-200 text-center font-bold font-mono">
-                        {item.no}
-                      </td>
-                      <td className="p-2 border-r border-slate-200">
-                        <select
-                          value={editBuffer.elemen || item.elemen}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, elemen: e.target.value })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-xs"
-                        >
-                          {elemenOptions.map(e => <option key={e} value={e}>{e}</option>)}
-                        </select>
-                      </td>
-                      <td className="p-2 border-r border-slate-200">
-                        <textarea
-                          rows={3}
-                          value={editBuffer.capaianPembelajaran ?? item.capaianPembelajaran}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, capaianPembelajaran: e.target.value })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-[11px]"
-                        />
-                      </td>
-                      <td className="p-2 border-r border-slate-200">
-                        <textarea
-                          rows={2}
-                          value={editBuffer.ipk ?? item.ipk}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, ipk: e.target.value })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-xs"
-                        />
-                      </td>
-                      <td className="p-2 border-r border-slate-200">
-                        <input
-                          type="text"
-                          value={editBuffer.materi ?? item.materi}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, materi: e.target.value })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-xs font-semibold"
-                        />
-                      </td>
-                      <td className="p-2 border-r border-slate-200">
-                        <textarea
-                          rows={2}
-                          value={editBuffer.indikatorSoal ?? item.indikatorSoal}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, indikatorSoal: e.target.value })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-xs"
-                        />
-                      </td>
-                      <td className="p-2 border-r border-slate-200 text-center">
-                        <select
-                          value={editBuffer.bentukTes || item.bentukTes}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, bentukTes: e.target.value })}
-                          className="p-1 bg-white border border-slate-300 rounded text-xs"
-                        >
-                          <option value="Pilihan Ganda">Pilihan Ganda</option>
-                          <option value="Uraian">Uraian</option>
-                          <option value="Menjodohkan">Menjodohkan</option>
-                        </select>
-                      </td>
-                      <td className="p-2 border-r border-slate-200 space-y-1 text-center">
-                        <select
-                          value={editBuffer.deepLearningDimension || item.deepLearningDimension}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, deepLearningDimension: e.target.value as any })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-[10px] font-medium"
-                        >
-                          {deepLearningOptions.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                        <select
-                          value={editBuffer.levelKognitif || item.levelKognitif}
-                          onChange={(e) => setEditBuffer({ ...editBuffer, levelKognitif: e.target.value as any })}
-                          className="w-full p-1 bg-white border border-slate-300 rounded text-[10px] font-bold"
-                        >
-                          {levelOptions.map(l => <option key={l} value={l}>{l}</option>)}
-                        </select>
-                      </td>
-                      <td className="p-2 text-center">
-                        <button
-                          onClick={() => handleSaveEdit(item.no)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs p-1.5 rounded flex items-center justify-center mx-auto"
-                          title="Simpan"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                }
-
-                return (
-                  <tr 
-                    key={item.no} 
-                    className="hover:bg-blue-50/40 transition-colors group cursor-pointer"
-                    onDoubleClick={() => handleStartEdit(item)}
-                  >
-                    <td className="p-2.5 border-r border-slate-200 text-center font-bold font-mono text-slate-700 bg-slate-50">
-                      {item.no}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 font-medium text-slate-800">
-                      <span className="font-semibold text-blue-900">{item.elemen}</span>
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 text-slate-600 text-[11px] leading-relaxed line-clamp-3">
-                      {item.capaianPembelajaran}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 text-slate-700 leading-snug">
-                      {item.ipk}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 font-bold text-slate-800">
-                      {item.materi}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 text-slate-700 leading-snug">
-                      {item.indikatorSoal}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 text-center text-slate-600">
-                      {item.bentukTes}
-                    </td>
-                    <td className="p-2.5 border-r border-slate-200 text-center space-y-1">
-                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        item.deepLearningDimension === 'Meaningful Learning'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : item.deepLearningDimension === 'Joyful Learning'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-sky-100 text-sky-800'
-                      }`}>
-                        {item.deepLearningDimension}
-                      </span>
-                      <span className={`block font-bold text-[10px] ${
-                        item.levelKognitif === 'L3 (HOTS)'
-                          ? 'text-rose-600'
-                          : item.levelKognitif === 'L2 (MOTS)'
-                          ? 'text-blue-600'
-                          : 'text-slate-600'
-                      }`}>
-                        {item.levelKognitif}
-                      </span>
-                    </td>
-                    <td className="p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100">
-                        <button
-                          onClick={() => handleStartEdit(item)}
-                          className="p-1 hover:bg-slate-200 text-slate-600 rounded"
-                          title="Edit baris"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteRow(item.no)}
-                          className="p-1 hover:bg-rose-100 text-rose-600 rounded"
-                          title="Hapus baris"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <div className="space-y-3">
+        {filtered.length === 0 && (
+          <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
+            Tidak ada baris yang cocok.
+          </div>
+        )}
+        {filtered.map((item) =>
+          editingNo === item.no ? (
+            <React.Fragment key={item.no}>{renderEditor(item.no)}</React.Fragment>
+          ) : (
+            <article key={item.no} className="bg-white border border-line rounded-2xl p-4">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-lg bg-sky-100 text-sky-800 font-black flex items-center justify-center shrink-0">
+                  {item.no}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold text-slate-900 leading-snug">{item.materi || <em className="text-slate-400">Materi belum diisi</em>}</h3>
+                  <p className="text-sm text-slate-600 mt-1 leading-snug">{item.indikatorSoal || <em className="text-slate-400">Indikator belum diisi</em>}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-2 text-xs font-semibold">
+                    {item.elemen && <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{item.elemen}</span>}
+                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">{item.levelKognitif}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">{item.deepLearningDimension}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end mt-3 pt-3 border-t border-slate-100">
+                <button onClick={() => startEdit(item)} className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-sm rounded-lg flex items-center gap-1.5 min-h-10">
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit</span>
+                </button>
+                <button onClick={() => deleteRow(item.no)} className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-sm rounded-lg flex items-center gap-1.5 min-h-10">
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </article>
+          )
+        )}
       </div>
     </div>
   );

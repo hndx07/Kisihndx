@@ -2,35 +2,18 @@ import React, { useState } from 'react';
 import { getTempatTanggal } from '../utils/tempatTanggal';
 import { formatNomorTtd } from '../utils/nomorPegawai';
 import { IdentitasSekolahGuru, DataSoalItem } from '../types';
-import { KurikulumMerdekaLogo, DeepLearningLogo } from './Logos';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
 import { KopDokumenResmi } from './KopDokumenResmi';
-import { 
-  ArrowLeft, 
-  Printer, 
-  Upload, 
-  FileText, 
-  CheckCircle2, 
-  Eye, 
-  Columns, 
-  FileSpreadsheet, 
-  KeyRound,
-  Sparkles,
-  Info
-} from 'lucide-react';
+import { Printer, Info } from 'lucide-react';
 
 interface NaskahSoalCetakViewProps {
   identitas: IdentitasSekolahGuru;
   soalList: DataSoalItem[];
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
 }
 
 export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
   identitas,
   soalList,
-  onBackToMenu,
-  onOpenUpload,
 }) => {
   const [mode, setMode] = useState<'siswa' | 'guru'>('siswa');
   const [columns, setColumns] = useState<'1' | '2'>('1');
@@ -43,98 +26,40 @@ export const NaskahSoalCetakView: React.FC<NaskahSoalCetakViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Action Bar (Hidden during print) */}
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight flex items-center gap-2">
-              <span>NASKAH SOAL SIAP CETAK</span>
-              <span className="text-xs font-black px-2 py-0.5 bg-amber-400 text-blue-950 rounded">
-                {identitas.jenjangTes}
-              </span>
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Format lembar soal ujian standar nasional siap digandakan untuk murid atau arsip guru
-            </p>
-          </div>
+      {/* Pengaturan cetak (tidak ikut tercetak) */}
+      <div className="print:hidden bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div>
+          <h2 className="text-base font-black text-slate-900">Naskah Soal ({identitas.jenjangTes})</h2>
+          <p className="text-sm text-slate-600">Pilih untuk siapa naskah ini, atur tata letak, lalu cetak.</p>
         </div>
 
-        {/* Print Configuration Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Mode Switcher: Murid (Tanpa Kunci) vs Guru (Dengan Kunci) */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-            <button
-              onClick={() => setMode('siswa')}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
-                mode === 'siswa' 
-                  ? 'bg-blue-600 text-white shadow-2xs font-bold' 
-                  : 'text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Lembar Ujian Murid
-            </button>
-            <button
-              onClick={() => setMode('guru')}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
-                mode === 'guru' 
-                  ? 'bg-amber-500 text-slate-950 shadow-2xs font-bold' 
-                  : 'text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Pedoman Guru & Kunci
-            </button>
-          </div>
-
-          {/* Layout Column Toggle */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-            <button
-              onClick={() => setColumns('1')}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                columns === '1' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600'
-              }`}
-              title="1 Kolom"
-            >
-              1 Kolom
-            </button>
-            <button
-              onClick={() => setColumns('2')}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                columns === '2' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600'
-              }`}
-              title="2 Kolom (Hemat Kertas Ujian)"
-            >
-              2 Kolom (Kompak)
-            </button>
-          </div>
-
-          {/* Toggle Media in Print */}
-          <button
-            onClick={() => setIncludeMedia(!includeMedia)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-1 ${
-              includeMedia 
-                ? 'bg-sky-50 border-sky-300 text-sky-900 font-bold' 
-                : 'bg-slate-100 border-slate-300 text-slate-500'
-            }`}
-            title="Sertakan stimulus media (gambar/audio listening badge) pada lembar cetak"
-          >
-            <span>{includeMedia ? '✓ Media Cetak: Aktif' : 'Media Cetak: Sembunyi'}</span>
+        <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+          <button onClick={() => setMode('siswa')} className={`py-2.5 rounded-lg text-sm font-bold min-h-11 ${mode === 'siswa' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-200'}`}>
+            Lembar Murid
           </button>
-
-          <button
-            onClick={() => window.print()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>CETAK SEKARANG</span>
+          <button onClick={() => setMode('guru')} className={`py-2.5 rounded-lg text-sm font-bold min-h-11 ${mode === 'guru' ? 'bg-sky text-obsidian' : 'text-slate-600 hover:bg-slate-200'}`}>
+            Pedoman Guru + Kunci
           </button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700">Kolom:</span>
+            <div className="flex bg-slate-100 p-1 rounded-lg">
+              <button onClick={() => setColumns('1')} className={`px-3 py-1.5 rounded-md font-bold ${columns === '1' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}>1 Kolom</button>
+              <button onClick={() => setColumns('2')} className={`px-3 py-1.5 rounded-md font-bold ${columns === '2' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}>2 Kolom (hemat kertas)</button>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer min-h-10">
+            <input type="checkbox" checked={includeMedia} onChange={(e) => setIncludeMedia(e.target.checked)} className="w-5 h-5 accent-blue-600" />
+            <span>Sertakan gambar/media</span>
+          </label>
+        </div>
+
+        <button onClick={() => window.print()} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-6 py-3 rounded-xl flex items-center justify-center gap-2 min-h-12">
+          <Printer className="w-4 h-4" />
+          <span>Cetak Naskah</span>
+        </button>
       </div>
 
       {/* Info notice bar */}

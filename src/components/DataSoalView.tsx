@@ -1,53 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DataSoalItem, TipePilihanGanda, MediaType } from '../types';
 import { MediaStimulusRenderer } from './MediaStimulusRenderer';
-import { 
-  ArrowLeft, 
-  Upload, 
-  Search, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Check, 
-  Eye, 
-  Layers, 
-  CheckSquare, 
-  ListFilter,
-  FileSpreadsheet,
-  HelpCircle,
-  Sparkles,
-  Image,
-  Video,
-  Music,
-  Code,
-  Film,
-  Volume2,
-  Globe,
-  ExternalLink
-} from 'lucide-react';
+import { Search, Plus, Trash2, Edit3, Check, Image as ImageIcon, Upload } from 'lucide-react';
 
 interface DataSoalViewProps {
   soalList: DataSoalItem[];
   onUpdateSoalList: (newList: DataSoalItem[]) => void;
-  onBackToMenu: () => void;
-  onOpenUpload: () => void;
-  onNavigateToKartu: (soalNo: number) => void;
-  onNavigateToMedia?: (soalNo: number) => void;
 }
 
-export const DataSoalView: React.FC<DataSoalViewProps> = ({
-  soalList,
-  onUpdateSoalList,
-  onBackToMenu,
-  onOpenUpload,
-  onNavigateToKartu,
-  onNavigateToMedia,
-}) => {
+export const DataSoalView: React.FC<DataSoalViewProps> = ({ soalList, onUpdateSoalList }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterKunci, setFilterKunci] = useState<string>('ALL');
   const [editingNo, setEditingNo] = useState<number | null>(null);
   const [editBuffer, setEditBuffer] = useState<Partial<DataSoalItem>>({});
+  const editorRef = useRef<HTMLDivElement | null>(null);
+
+  // Saat Edit ditekan, layar langsung menuju formulir (tidak perlu menggulir sendiri)
+  useEffect(() => {
+    if (editingNo !== null) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [editingNo]);
 
   const filteredSoal = soalList.filter(s => {
     const sType = s.tipeSoal || 'PG_SEDERHANA';
@@ -85,10 +57,15 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
   const handleSaveEdit = (no: number) => {
     const updated = soalList.map(item => {
       if (item.no === no) {
+        const tipeMedia = editBuffer.mediaType || 'none';
         return { 
           ...item, 
           ...editBuffer,
-          tipeSoal: editBuffer.tipeSoal || item.tipeSoal || 'PG_SEDERHANA'
+          tipeSoal: editBuffer.tipeSoal || item.tipeSoal || 'PG_SEDERHANA',
+          mediaType: tipeMedia,
+          mediaUrl: tipeMedia === 'none' ? undefined : editBuffer.mediaUrl?.trim() || undefined,
+          embedCode: tipeMedia === 'none' ? undefined : editBuffer.embedCode?.trim() || undefined,
+          mediaCaption: tipeMedia === 'none' ? undefined : editBuffer.mediaCaption?.trim() || undefined,
         } as DataSoalItem;
       }
       return item;
@@ -148,6 +125,8 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
       };
     }
 
+    setSearchTerm('');
+    setFilterType('ALL');
     onUpdateSoalList([...soalList, newItem]);
     handleStartEdit(newItem);
   };
@@ -185,170 +164,48 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
     setEditBuffer({ ...editBuffer, kunci: parts.join(', ') });
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={onBackToMenu}
-            className="bg-red-600 hover:bg-red-700 text-white font-black text-xs px-4 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MENU UTAMA</span>
-          </button>
-          <div>
-            <h2 className="text-base font-black text-slate-800 tracking-tight flex items-center gap-2">
-              <span>DATA BUTIR SOAL & KUNCI</span>
-              <span className="text-xs font-semibold px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">
-                {soalList.length} Butir Soal
-              </span>
-            </h2>
-            <p className="text-[11px] text-slate-500">
-              Format Ketentuan TKA: PG Sederhana (A-E), PGK MCMA (5 Pernyataan), & PGK Kategori (3 Pernyataan)
-            </p>
-          </div>
-        </div>
+  // Gambar dari perangkat: diperkecil lalu disimpan di browser sebagai data URL
+  const handleUploadGambar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      window.alert('File harus berupa gambar (png, jpg, webp, svg, gif).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onload = () => {
+        const maxSide = 1000;
+        const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const png = file.type === 'image/png' || file.type === 'image/svg+xml' || file.type === 'image/gif';
+        if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setEditBuffer((prev) => ({
+          ...prev,
+          mediaType: 'image',
+          embedCode: '',
+          mediaUrl: canvas.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85),
+          mediaCaption: prev.mediaCaption || `Gambar ${editingNo ?? ''}`.trim(),
+        }));
+      };
+      img.onerror = () => window.alert('Gambar tidak bisa dibaca.');
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={onOpenUpload}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Upload Spreadsheet</span>
-          </button>
-
-          {/* Quick Add Buttons by Type */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-            <button
-              onClick={() => handleAddQuestion('PG_SEDERHANA')}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
-              title="Tambah Soal Pilihan Ganda Sederhana (Option A s/d E)"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ PG (A-E)</span>
-            </button>
-
-            <button
-              onClick={() => handleAddQuestion('PGK_MCMA')}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
-              title="Tambah Soal PG Kompleks MCMA (Multiple Choices Multiple Answers - 5 Pernyataan)"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ MCMA (5 Pernyataan)</span>
-            </button>
-
-            <button
-              onClick={() => handleAddQuestion('PGK_KATEGORI')}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
-              title="Tambah Soal PG Kompleks Kategori (3 Pernyataan Benar/Salah)"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Kategori (3 Pernyataan)</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* TKA Question Type Overview Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div 
-          onClick={() => setFilterType(filterType === 'PG_SEDERHANA' ? 'ALL' : 'PG_SEDERHANA')}
-          className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-            filterType === 'PG_SEDERHANA'
-              ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-400/20'
-              : 'bg-white border-slate-200 hover:border-blue-300'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
-              Ketentuan 1
-            </span>
-            <span className="text-xs font-black text-blue-700">{countSederhana} Butir</span>
-          </div>
-          <h4 className="font-extrabold text-xs text-slate-800 mt-2">PG Sederhana (Option A - E)</h4>
-          <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-            Satu jawaban benar dari opsi A, B, C, D, sampai E.
-          </p>
-        </div>
-
-        <div 
-          onClick={() => setFilterType(filterType === 'PGK_MCMA' ? 'ALL' : 'PGK_MCMA')}
-          className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-            filterType === 'PGK_MCMA'
-              ? 'bg-purple-50/80 border-purple-500 ring-2 ring-purple-400/20'
-              : 'bg-white border-slate-200 hover:border-purple-300'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">
-              Ketentuan 2
-            </span>
-            <span className="text-xs font-black text-purple-700">{countMcma} Butir</span>
-          </div>
-          <h4 className="font-extrabold text-xs text-slate-800 mt-2">PG Kompleks MCMA (5 Pernyataan)</h4>
-          <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-            Multiple Answers (kotak centang), jawaban benar dapat lebih dari satu.
-          </p>
-        </div>
-
-        <div 
-          onClick={() => setFilterType(filterType === 'PGK_KATEGORI' ? 'ALL' : 'PGK_KATEGORI')}
-          className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-            filterType === 'PGK_KATEGORI'
-              ? 'bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-400/20'
-              : 'bg-white border-slate-200 hover:border-emerald-300'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">
-              Ketentuan 3
-            </span>
-            <span className="text-xs font-black text-emerald-700">{countKategori} Butir</span>
-          </div>
-          <h4 className="font-extrabold text-xs text-slate-800 mt-2">PG Kompleks Kategori (3 Pernyataan)</h4>
-          <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-            Matriks evaluasi Benar/Salah (atau Sesuai/Tidak Sesuai) untuk 3 pernyataan.
-          </p>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Cari rumusan soal, stimulus, pernyataan, opsi jawaban, atau kunci..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-xs"
-          />
-        </div>
-
-        {/* Filter by Bentuk Soal */}
-        <div className="flex items-center gap-1.5">
-          <ListFilter className="w-3.5 h-3.5 text-slate-500" />
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 text-xs cursor-pointer"
-          >
-            <option value="ALL">Semua Bentuk ({soalList.length})</option>
-            <option value="PG_SEDERHANA">PG Sederhana A-E ({countSederhana})</option>
-            <option value="PGK_MCMA">PGK MCMA 5 Pernyataan ({countMcma})</option>
-            <option value="PGK_KATEGORI">PGK Kategori 3 Pernyataan ({countKategori})</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Active Question Editor Modal/In-place drawer if editing */}
-      {editingNo !== null && (
-        <div className="bg-amber-50/80 border-2 border-amber-400 rounded-xl p-4 shadow-sm space-y-4">
+  const editorPanel = (
+    <div ref={editorRef} className="scroll-mt-32 bg-amber-50/80 border-2 border-amber-400 rounded-2xl p-3 sm:p-4 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-amber-200">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black flex items-center justify-center text-xs">
+              <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black flex items-center justify-center text-sm">
                 {editingNo}
               </span>
               <h3 className="font-black text-slate-900 text-sm">
@@ -356,7 +213,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
               </h3>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600">Bentuk Soal:</span>
+              <span className="text-sm font-semibold text-slate-600">Bentuk Soal:</span>
               <select
                 value={editBuffer.tipeSoal || 'PG_SEDERHANA'}
                 onChange={(e) => {
@@ -376,7 +233,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                     skor: newType === 'PG_SEDERHANA' ? 2 : 3
                   });
                 }}
-                className="px-2.5 py-1 bg-white border-2 border-amber-400 rounded-lg font-black text-slate-800 text-xs"
+                className="px-2.5 py-1 bg-white border-2 border-amber-400 rounded-lg font-black text-slate-800 text-sm"
               >
                 <option value="PG_SEDERHANA">Pilihan Ganda Sederhana (Option A - E)</option>
                 <option value="PGK_MCMA">Pilihan Ganda Kompleks MCMA (5 Pernyataan)</option>
@@ -386,7 +243,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
           </div>
 
           {/* Form fields adapted by type */}
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3 text-sm">
             <div>
               <label className="font-bold text-slate-700 block mb-1">
                 Rumusan Butir Soal / Stimulus:
@@ -405,7 +262,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
               <div className="space-y-2 p-3 bg-white rounded-lg border border-slate-200">
                 <div className="flex items-center justify-between pb-1 mb-1 border-b border-slate-100">
                   <span className="font-bold text-slate-800">Pilihan Jawaban (A sampai E):</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2.5">
                     <span className="text-slate-500 font-semibold">Pilih Kunci:</span>
                     <div className="flex items-center gap-1">
                       {['A', 'B', 'C', 'D', 'E'].map(k => (
@@ -413,7 +270,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                           type="button"
                           key={k}
                           onClick={() => setEditBuffer({ ...editBuffer, kunci: k })}
-                          className={`w-6 h-6 rounded-md font-black text-xs transition-colors ${
+                          className={`w-10 h-10 rounded-lg font-black text-base transition-colors ${
                             editBuffer.kunci === k
                               ? 'bg-amber-500 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -433,7 +290,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       type="text"
                       value={editBuffer.pilihanA || ''}
                       onChange={(e) => setEditBuffer({ ...editBuffer, pilihanA: e.target.value })}
-                      className="flex-1 p-1.5 border border-slate-300 rounded text-xs"
+                      className="flex-1 p-2.5 border border-slate-300 rounded text-sm"
                       placeholder="Pilihan A"
                     />
                   </div>
@@ -443,7 +300,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       type="text"
                       value={editBuffer.pilihanB || ''}
                       onChange={(e) => setEditBuffer({ ...editBuffer, pilihanB: e.target.value })}
-                      className="flex-1 p-1.5 border border-slate-300 rounded text-xs"
+                      className="flex-1 p-2.5 border border-slate-300 rounded text-sm"
                       placeholder="Pilihan B"
                     />
                   </div>
@@ -453,7 +310,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       type="text"
                       value={editBuffer.pilihanC || ''}
                       onChange={(e) => setEditBuffer({ ...editBuffer, pilihanC: e.target.value })}
-                      className="flex-1 p-1.5 border border-slate-300 rounded text-xs"
+                      className="flex-1 p-2.5 border border-slate-300 rounded text-sm"
                       placeholder="Pilihan C"
                     />
                   </div>
@@ -463,7 +320,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       type="text"
                       value={editBuffer.pilihanD || ''}
                       onChange={(e) => setEditBuffer({ ...editBuffer, pilihanD: e.target.value })}
-                      className="flex-1 p-1.5 border border-slate-300 rounded text-xs"
+                      className="flex-1 p-2.5 border border-slate-300 rounded text-sm"
                       placeholder="Pilihan D"
                     />
                   </div>
@@ -473,7 +330,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       type="text"
                       value={editBuffer.pilihanE || ''}
                       onChange={(e) => setEditBuffer({ ...editBuffer, pilihanE: e.target.value })}
-                      className="flex-1 p-1.5 border border-slate-300 rounded text-xs"
+                      className="flex-1 p-2.5 border border-slate-300 rounded text-sm"
                       placeholder="Pilihan E"
                     />
                   </div>
@@ -506,12 +363,12 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleMcmaKey(key)}
-                        className={`w-6 h-6 rounded flex items-center justify-center font-bold text-xs cursor-pointer transition-colors ${
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-base cursor-pointer transition-colors ${
                           isChecked 
                             ? 'bg-purple-600 text-white shadow-2xs' 
                             : 'bg-slate-100 border border-slate-300 text-slate-400 hover:bg-slate-200'
                         }`}
-                        title="Klik untuk tandai sebagai kunci benar"
+                       
                       >
                         {isChecked ? '✓' : ''}
                       </button>
@@ -520,7 +377,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                         type="text"
                         value={(editBuffer as any)[field] || ''}
                         onChange={(e) => setEditBuffer({ ...editBuffer, [field]: e.target.value })}
-                        className="flex-1 p-1 bg-transparent border-b border-slate-300 focus:border-purple-600 text-xs"
+                        className="flex-1 p-1 bg-transparent border-b border-slate-300 focus:border-purple-600 text-sm"
                         placeholder={`Tuliskan teks ${label}...`}
                       />
                     </div>
@@ -571,14 +428,14 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                         type="text"
                         value={(editBuffer as any)[field] || ''}
                         onChange={(e) => setEditBuffer({ ...editBuffer, [field]: e.target.value })}
-                        className="flex-1 min-w-[200px] p-1 border border-slate-300 rounded text-xs"
+                        className="flex-1 min-w-[200px] p-1 border border-slate-300 rounded text-sm"
                         placeholder={`Tuliskan ${label}...`}
                       />
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => updateKategoriKey(idx, label1)}
-                          className={`px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                          className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
                             currentVal === label1 
                               ? 'bg-emerald-600 text-white shadow-2xs' 
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -589,7 +446,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                         <button
                           type="button"
                           onClick={() => updateKategoriKey(idx, label2)}
-                          className={`px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                          className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
                             currentVal === label2 
                               ? 'bg-rose-600 text-white shadow-2xs' 
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -604,148 +461,95 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
               </div>
             )}
 
-            {/* 4. Manual Edit Stimulus Media & Embed Code */}
+            {/* Media: satu tempat untuk gambar, audio, video, dan embed */}
             <div className="p-3.5 bg-sky-50/80 border border-sky-300 rounded-xl space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200">
-                <div className="flex items-center gap-2">
-                  <Image className="w-4 h-4 text-blue-600" />
-                  <span className="font-extrabold text-xs text-slate-900">
-                    Stimulus Multimedia & Embed Code (Gambar / Video / Suara / Iframe)
-                  </span>
-                </div>
-                {onNavigateToMedia && editingNo !== null && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateToMedia(editingNo)}
-                    className="text-[11px] font-bold text-blue-700 hover:text-blue-900 flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-blue-300 shadow-2xs cursor-pointer"
-                    title="Buka tampilan editor media lengkap di navbar"
-                  >
-                    <span>Buka Editor Media di Navbar</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-                )}
+              <div className="flex items-center gap-2 pb-2 border-b border-sky-200">
+                <ImageIcon className="w-4 h-4 text-blue-600" />
+                <span className="font-extrabold text-sm text-slate-900">Gambar / Audio / Video (opsional)</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Tipe Media Stimulus:</label>
+                  <label className="font-bold text-slate-700 block mb-1">Jenis media:</label>
                   <select
                     value={editBuffer.mediaType || 'none'}
                     onChange={(e) => setEditBuffer({ ...editBuffer, mediaType: e.target.value as MediaType })}
-                    className="w-full p-1.5 bg-white border border-slate-300 rounded font-bold text-xs cursor-pointer"
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-bold text-sm"
                   >
-                    <option value="none">Tidak Ada Media (Teks Murni)</option>
-                    <option value="image">Gambar / Diagram / Infografis</option>
-                    <option value="audio">Suara / Audio Listening (MP3)</option>
-                    <option value="video">Video Stimulus (YouTube / MP4)</option>
-                    <option value="embed">Embed Code Custom HTML / Iframe</option>
+                    <option value="none">Tanpa media</option>
+                    <option value="image">Gambar</option>
+                    <option value="audio">Audio (MP3)</option>
+                    <option value="video">Video (YouTube / MP4)</option>
+                    <option value="embed">Kode embed (lanjutan)</option>
                   </select>
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className="font-bold text-slate-700 block mb-1">Judul / Keterangan Media (Caption):</label>
-                  <input
-                    type="text"
-                    value={editBuffer.mediaCaption || ''}
-                    onChange={(e) => setEditBuffer({ ...editBuffer, mediaCaption: e.target.value })}
-                    className="w-full p-1.5 bg-white border border-slate-300 rounded text-xs"
-                    placeholder="Contoh: Gambar 1. Denah Lokasi, atau Audio Track 03 (Listening Conversation)..."
-                  />
-                </div>
-              </div>
-
-              {editBuffer.mediaType && editBuffer.mediaType !== 'none' && (
-                <div className="space-y-3 pt-1">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      URL Media Langsung (Gambar / Audio MP3 / Link YouTube):
-                    </label>
+                {editBuffer.mediaType && editBuffer.mediaType !== 'none' && (
+                  <div className="sm:col-span-2">
+                    <label className="font-bold text-slate-700 block mb-1">Keterangan (opsional):</label>
                     <input
                       type="text"
-                      value={editBuffer.mediaUrl || ''}
-                      onChange={(e) => setEditBuffer({ ...editBuffer, mediaUrl: e.target.value })}
-                      className="w-full p-1.5 bg-white border border-slate-300 rounded text-xs font-mono"
-                      placeholder="https://contoh.com/gambar.jpg atau link YouTube https://youtube.com/watch?v=..."
+                      value={editBuffer.mediaCaption || ''}
+                      onChange={(e) => setEditBuffer({ ...editBuffer, mediaCaption: e.target.value })}
+                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm"
+                      placeholder="Contoh: Gambar 1. Denah lokasi"
                     />
                   </div>
+                )}
+              </div>
 
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="font-bold text-slate-700">
-                        Manual Embed Code HTML (Iframe, &lt;img&gt;, &lt;audio&gt;, &lt;video&gt;):
-                      </label>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] text-slate-500 font-semibold">Sisipkan Template Cepat:</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditBuffer({
-                              ...editBuffer,
-                              mediaType: 'image',
-                              embedCode: `<img src="https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&auto=format&fit=crop&q=80" alt="Stimulus" class="max-h-48 mx-auto rounded-lg" />`,
-                              mediaCaption: editBuffer.mediaCaption || `Gambar Stimulus Soal No. ${editingNo}`
-                            });
-                          }}
-                          className="px-1.5 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
-                        >
-                          + Tag &lt;img&gt;
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditBuffer({
-                              ...editBuffer,
-                              mediaType: 'audio',
-                              embedCode: `<audio controls class="w-full"><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">Browser Anda tidak mendukung audio.</audio>`,
-                              mediaCaption: editBuffer.mediaCaption || `Audio Listening Soal No. ${editingNo}`
-                            });
-                          }}
-                          className="px-1.5 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
-                        >
-                          + Tag &lt;audio&gt;
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditBuffer({
-                              ...editBuffer,
-                              mediaType: 'video',
-                              embedCode: `<iframe width="100%" height="220" src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Video Stimulus" frameborder="0" allowfullscreen></iframe>`,
-                              mediaCaption: editBuffer.mediaCaption || `Video Stimulus Soal No. ${editingNo}`
-                            });
-                          }}
-                          className="px-1.5 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
-                        >
-                          + Iframe Video
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={editBuffer.embedCode || ''}
-                      onChange={(e) => setEditBuffer({ ...editBuffer, embedCode: e.target.value })}
-                      className="w-full p-2 bg-slate-900 text-sky-300 font-mono text-xs rounded-lg border border-slate-700"
-                      placeholder="Ketik atau tempelkan embed code di sini: <iframe src=...>, <audio ...>, <img ...>"
-                    />
-                  </div>
+              {editBuffer.mediaType === 'image' && (
+                <div className="space-y-2">
+                  <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl cursor-pointer min-h-11">
+                    <Upload className="w-4 h-4" />
+                    <span>Pilih gambar dari perangkat</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleUploadGambar} />
+                  </label>
+                  <p className="text-xs text-slate-600">Atau tempel alamat (URL) gambar di bawah.</p>
+                </div>
+              )}
 
-                  {/* Live Preview of the media */}
-                  {(editBuffer.mediaUrl || editBuffer.embedCode) && (
-                    <div className="bg-white p-3 rounded-lg border border-sky-200">
-                      <div className="text-[11px] font-extrabold text-slate-700 mb-1 flex items-center justify-between">
-                        <span>Pratinjau Stimulus Media:</span>
-                        <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                          ✓ Terproteksi aman agar hasil cetak dokumen tetap rapi
-                        </span>
-                      </div>
-                      <MediaStimulusRenderer
-                        soal={{
-                          ...(editBuffer as DataSoalItem),
-                          no: editingNo || 1,
-                        }}
-                      />
-                    </div>
+              {(editBuffer.mediaType === 'image' || editBuffer.mediaType === 'audio' || editBuffer.mediaType === 'video') && (
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    {editBuffer.mediaType === 'image' ? 'Alamat (URL) gambar:' : editBuffer.mediaType === 'audio' ? 'Alamat (URL) file audio:' : 'Link YouTube atau file video:'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editBuffer.mediaUrl && editBuffer.mediaUrl.startsWith('data:') ? '(gambar dari perangkat)' : editBuffer.mediaUrl || ''}
+                    readOnly={!!editBuffer.mediaUrl && editBuffer.mediaUrl.startsWith('data:')}
+                    onChange={(e) => setEditBuffer({ ...editBuffer, mediaUrl: e.target.value })}
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                    placeholder="https://..."
+                  />
+                  {editBuffer.mediaUrl && editBuffer.mediaUrl.startsWith('data:') && (
+                    <button
+                      type="button"
+                      onClick={() => setEditBuffer({ ...editBuffer, mediaUrl: '' })}
+                      className="mt-2 px-3 py-2 bg-white border border-rose-300 text-rose-700 font-bold text-sm rounded-lg min-h-10"
+                    >
+                      Hapus gambar ini
+                    </button>
                   )}
+                </div>
+              )}
+
+              {editBuffer.mediaType && editBuffer.mediaType !== 'none' && (editBuffer.mediaType === 'embed' || !!editBuffer.embedCode) && (
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Kode embed (iframe, img, audio, video):</label>
+                  <textarea
+                    rows={4}
+                    value={editBuffer.embedCode || ''}
+                    onChange={(e) => setEditBuffer({ ...editBuffer, embedCode: e.target.value })}
+                    className="w-full p-2.5 bg-slate-900 text-sky-300 font-mono text-sm rounded-lg border border-slate-700"
+                    placeholder="<iframe src=...></iframe>"
+                  />
+                </div>
+              )}
+
+              {(editBuffer.mediaUrl || editBuffer.embedCode) && editBuffer.mediaType && editBuffer.mediaType !== 'none' && (
+                <div className="bg-white p-3 rounded-lg border border-sky-200">
+                  <div className="text-sm font-extrabold text-slate-700 mb-1">Pratinjau:</div>
+                  <MediaStimulusRenderer soal={{ ...(editBuffer as DataSoalItem), no: editingNo || 1 }} />
                 </div>
               )}
             </div>
@@ -758,7 +562,7 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                   type="number"
                   value={editBuffer.skor ?? 2}
                   onChange={(e) => setEditBuffer({ ...editBuffer, skor: parseInt(e.target.value, 10) || 2 })}
-                  className="w-28 p-1.5 bg-white border border-slate-300 rounded text-xs font-bold"
+                  className="w-28 p-2.5 bg-white border border-slate-300 rounded text-sm font-bold"
                 />
               </div>
               <div>
@@ -767,269 +571,156 @@ export const DataSoalView: React.FC<DataSoalViewProps> = ({
                   type="text"
                   value={editBuffer.pembahasan || ''}
                   onChange={(e) => setEditBuffer({ ...editBuffer, pembahasan: e.target.value })}
-                  className="w-full p-1.5 bg-white border border-slate-300 rounded text-xs"
+                  className="w-full p-2.5 bg-white border border-slate-300 rounded text-sm"
                   placeholder="Keterangan pembahasan atau rujukan materi..."
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-amber-200">
+            <div className="sticky bottom-20 md:bottom-3 z-10 flex items-center justify-end gap-2 p-2 bg-amber-100/95 border border-amber-300 rounded-xl backdrop-blur-xs">
               <button
                 type="button"
                 onClick={() => {
                   setEditingNo(null);
                   setEditBuffer({});
                 }}
-                className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold text-sm rounded-xl min-h-11"
               >
                 Batal
               </button>
               <button
                 type="button"
-                onClick={() => handleSaveEdit(editingNo)}
-                className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg flex items-center gap-1.5 shadow-xs cursor-pointer"
+                onClick={() => handleSaveEdit(editingNo as number)}
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center gap-1.5 min-h-11"
               >
                 <Check className="w-4 h-4" />
-                <span>Simpan Perubahan</span>
+                <span>Simpan Soal</span>
               </button>
             </div>
           </div>
         </div>
-      )}
+  );
 
-      {/* Spreadsheet Table View (Matching Red Header of Page 7-10) */}
-      <div className="bg-white rounded-xl shadow-xs border border-slate-300 overflow-hidden">
-        <div className="overflow-x-auto max-h-[70vh]">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#EF4444] text-white font-bold sticky top-0 z-10 border-b border-red-700 text-[11px]">
-              <tr>
-                <th className="p-2.5 border-r border-red-400 text-center w-12">No.</th>
-                <th className="p-2.5 border-r border-red-400 text-center w-28">Bentuk Soal</th>
-                <th className="p-2.5 border-r border-red-400 text-center min-w-[80px]">Kunci</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[280px]">Rumusan Butir Soal</th>
-                <th className="p-2.5 border-r border-red-400 text-center min-w-[150px]">Media / Embed</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[150px]">Pilihan A / Pernyataan 1</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[150px]">Pilihan B / Pernyataan 2</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[150px]">Pilihan C / Pernyataan 3</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[150px]">Pilihan D / Pernyataan 4</th>
-                <th className="p-2.5 border-r border-red-400 min-w-[150px]">Pilihan E / Pernyataan 5</th>
-                <th className="p-2.5 border-r border-red-400 text-center w-20">Kategori</th>
-                <th className="p-2.5 border-r border-red-400 text-center w-14">Skor</th>
-                <th className="p-2.5 text-center w-28">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-800">
-              {filteredSoal.map((item) => {
-                const isMcma = item.tipeSoal === 'PGK_MCMA';
-                const isKategori = item.tipeSoal === 'PGK_KATEGORI';
-                const hasMedia = item.mediaType && item.mediaType !== 'none' && (item.mediaUrl || item.embedCode);
-
-                return (
-                  <tr 
-                    key={item.no} 
-                    className="hover:bg-slate-50 transition-colors group cursor-pointer"
-                    onDoubleClick={() => handleStartEdit(item)}
-                  >
-                    <td className="p-2.5 border-r border-slate-200 text-center font-bold font-mono text-slate-700 bg-slate-50">
-                      {item.no}
-                    </td>
-
-                    {/* Badge Bentuk Soal */}
-                    <td className="p-2 border-r border-slate-200 text-center">
-                      {isMcma ? (
-                        <span className="inline-block px-2 py-0.5 bg-purple-100 text-purple-800 font-extrabold text-[10px] rounded">
-                          PGK MCMA
-                        </span>
-                      ) : isKategori ? (
-                        <span className="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-800 font-extrabold text-[10px] rounded">
-                          PGK Kategori
-                        </span>
-                      ) : (
-                        <span className="inline-block px-2 py-0.5 bg-blue-100 text-blue-800 font-extrabold text-[10px] rounded">
-                          PG (A-E)
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Kunci Display */}
-                    <td className="p-2 border-r border-slate-200 text-center">
-                      {isMcma ? (
-                        <span className="inline-flex items-center justify-center px-2 py-1 rounded bg-purple-600 text-white font-black text-[11px] shadow-2xs whitespace-nowrap">
-                          {item.kunci}
-                        </span>
-                      ) : isKategori ? (
-                        <span className="inline-block px-1.5 py-0.5 bg-emerald-600 text-white font-bold text-[10px] rounded leading-tight">
-                          {item.kunci}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-100 text-red-700 font-black text-xs">
-                          {item.kunci}
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Rumusan Soal */}
-                    <td className="p-2.5 border-r border-slate-200 font-medium text-slate-800 leading-relaxed">
-                      <div className="line-clamp-3">
-                        {item.rumusanSoal}
-                      </div>
-                    </td>
-
-                    {/* Media / Embed Code Column */}
-                    <td className="p-2 border-r border-slate-200 text-center align-top bg-slate-50/50">
-                      {hasMedia ? (
-                        <div className="space-y-1 flex flex-col items-center">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-black text-[10px] ${
-                            item.mediaType === 'image' ? 'bg-sky-100 text-sky-800 border border-sky-300' :
-                            item.mediaType === 'audio' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
-                            item.mediaType === 'video' ? 'bg-rose-100 text-rose-800 border border-rose-300' :
-                            'bg-purple-100 text-purple-800 border border-purple-300'
-                          }`}>
-                            {item.mediaType === 'image' && '🖼️ Gambar'}
-                            {item.mediaType === 'audio' && '🎧 Audio'}
-                            {item.mediaType === 'video' && '🎬 Video'}
-                            {item.mediaType === 'embed' && '🌐 Embed'}
-                          </span>
-                          {item.mediaCaption && (
-                            <span className="text-[9.5px] text-slate-600 italic block line-clamp-1 max-w-[130px]" title={item.mediaCaption}>
-                              {item.mediaCaption}
-                            </span>
-                          )}
-                          <div className="flex items-center gap-1.5 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStartEdit(item);
-                              }}
-                              className="text-[10px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                            {onNavigateToMedia && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onNavigateToMedia(item.no);
-                                }}
-                                className="text-[10px] font-bold text-purple-700 hover:text-purple-900 hover:underline cursor-pointer flex items-center gap-0.5"
-                                title="Buka di tab Media & Embed navbar"
-                              >
-                                <span>Navbar</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center gap-1 py-1">
-                          <span className="text-[10px] text-slate-400 italic">Tanpa Media</span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStartEdit({ ...item, mediaType: 'image' });
-                            }}
-                            className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:bg-blue-100/60 px-2 py-0.5 rounded border border-dashed border-blue-300 transition-colors flex items-center gap-0.5 cursor-pointer"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>+ Embed</span>
-                          </button>
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Pilihan A */}
-                    <td className={`p-2.5 border-r border-slate-200 text-xs ${
-                      !isMcma && !isKategori && item.kunci === 'A' ? 'bg-amber-50 font-bold text-amber-900' : 'text-slate-600'
-                    }`}>
-                      {item.pilihanA}
-                    </td>
-
-                    {/* Pilihan B */}
-                    <td className={`p-2.5 border-r border-slate-200 text-xs ${
-                      !isMcma && !isKategori && item.kunci === 'B' ? 'bg-amber-50 font-bold text-amber-900' : 'text-slate-600'
-                    }`}>
-                      {item.pilihanB}
-                    </td>
-
-                    {/* Pilihan C */}
-                    <td className={`p-2.5 border-r border-slate-200 text-xs ${
-                      !isMcma && !isKategori && item.kunci === 'C' ? 'bg-amber-50 font-bold text-amber-900' : 'text-slate-600'
-                    }`}>
-                      {item.pilihanC}
-                    </td>
-
-                    {/* Pilihan D */}
-                    <td className={`p-2.5 border-r border-slate-200 text-xs ${
-                      !isMcma && !isKategori && item.kunci === 'D' ? 'bg-amber-50 font-bold text-amber-900' : 'text-slate-600'
-                    }`}>
-                      {item.pilihanD || '-'}
-                    </td>
-
-                    {/* Pilihan E */}
-                    <td className={`p-2.5 border-r border-slate-200 text-xs ${
-                      !isMcma && !isKategori && item.kunci === 'E' ? 'bg-amber-50 font-bold text-amber-900' : 'text-slate-600'
-                    }`}>
-                      {item.pilihanE || '-'}
-                    </td>
-
-                    {/* Kategori label */}
-                    <td className="p-2 border-r border-slate-200 text-center text-[10px] text-slate-500">
-                      {isKategori ? `${item.kategoriLabel1 || 'B'} / ${item.kategoriLabel2 || 'S'}` : '-'}
-                    </td>
-
-                    {/* Skor */}
-                    <td className="p-2 border-r border-slate-200 text-center font-bold text-slate-700">
-                      {item.skor}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 opacity-70 group-hover:opacity-100">
-                        <button
-                          onClick={() => onNavigateToKartu(item.no)}
-                          className="p-1 hover:bg-blue-100 text-blue-700 rounded cursor-pointer"
-                          title="Lihat Kartu Soal ini"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (onNavigateToMedia) {
-                              onNavigateToMedia(item.no);
-                            } else {
-                              handleStartEdit(item);
-                            }
-                          }}
-                          className="p-1 hover:bg-purple-100 text-purple-700 rounded cursor-pointer"
-                          title="Edit Media / Embed Code soal ini"
-                        >
-                          <Image className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleStartEdit(item)}
-                          className="p-1 hover:bg-slate-200 text-slate-600 rounded cursor-pointer"
-                          title="Edit butir soal"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteQuestion(item.no)}
-                          className="p-1 hover:bg-rose-100 text-rose-600 rounded cursor-pointer"
-                          title="Hapus butir soal"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+  return (
+    <div className="space-y-4">
+      {/* Judul + tombol tambah soal */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-black text-slate-900">3. Data Soal</h1>
+          <p className="text-sm text-slate-600">
+            {soalList.length} butir soal. Tekan <strong>Edit</strong> untuk mengubah soal, kunci, atau menambah gambar/audio/video.
+          </p>
         </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-3">
+        <p className="text-sm font-bold text-slate-700 mb-2">Tambah soal baru:</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button onClick={() => handleAddQuestion('PG_SEDERHANA')} className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
+            <Plus className="w-4 h-4" />
+            <span>Pilihan Ganda (A-E)</span>
+          </button>
+          <button onClick={() => handleAddQuestion('PGK_MCMA')} className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
+            <Plus className="w-4 h-4" />
+            <span>PG Kompleks (MCMA)</span>
+          </button>
+          <button onClick={() => handleAddQuestion('PGK_KATEGORI')} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-11">
+            <Plus className="w-4 h-4" />
+            <span>Benar / Salah</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Cari & saring */}
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            placeholder="Cari soal, pilihan jawaban, atau nomor"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <select
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+          aria-label="Filter bentuk soal"
+          className="px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 sm:w-64"
+        >
+          <option value="ALL">Semua bentuk ({soalList.length})</option>
+          <option value="PG_SEDERHANA">Pilihan Ganda A-E ({countSederhana})</option>
+          <option value="PGK_MCMA">PG Kompleks MCMA ({countMcma})</option>
+          <option value="PGK_KATEGORI">Benar / Salah ({countKategori})</option>
+        </select>
+      </div>
+
+      {/* Daftar soal */}
+      <p className="text-xs text-slate-500">Menampilkan {filteredSoal.length} dari {soalList.length} soal</p>
+      <div className="space-y-3">
+        {filteredSoal.length === 0 && (
+          <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
+            Tidak ada soal yang cocok.
+          </div>
+        )}
+        {filteredSoal.map((item) => {
+          if (editingNo === item.no) return <React.Fragment key={item.no}>{editorPanel}</React.Fragment>;
+
+          const isMcma = item.tipeSoal === 'PGK_MCMA';
+          const isKategori = item.tipeSoal === 'PGK_KATEGORI';
+          const hasMedia = item.mediaType && item.mediaType !== 'none' && (item.mediaUrl || item.embedCode);
+          const opsi = [
+            ['A', item.pilihanA],
+            ['B', item.pilihanB],
+            ['C', item.pilihanC],
+            ['D', item.pilihanD],
+            ['E', item.pilihanE],
+          ].filter(([, t]) => t && t !== '-') as [string, string][];
+          const jenisMedia =
+            item.mediaType === 'image' ? 'Gambar' : item.mediaType === 'audio' ? 'Audio' : item.mediaType === 'video' ? 'Video' : 'Embed';
+
+          return (
+            <article key={item.no} className="bg-white border border-line rounded-2xl p-4">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 font-black flex items-center justify-center shrink-0">
+                  {item.no}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold mb-1.5">
+                    <span className={`px-2 py-0.5 rounded-full ${isMcma ? 'bg-purple-100 text-purple-800' : isKategori ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                      {isMcma ? 'PG Kompleks (MCMA)' : isKategori ? 'Benar / Salah' : 'Pilihan Ganda'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Kunci: {item.kunci}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Skor {item.skor}</span>
+                    {hasMedia && <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">{jenisMedia}</span>}
+                  </div>
+                  <p className="text-sm text-slate-900 leading-relaxed line-clamp-3 whitespace-pre-line">{item.rumusanSoal}</p>
+                  <ul className="mt-2 space-y-0.5 text-sm text-slate-600">
+                    {opsi.map(([k, t]) => {
+                      const benar = !isMcma && !isKategori ? item.kunci === k : isMcma ? item.kunci.toUpperCase().includes(k) : false;
+                      return (
+                        <li key={k} className={`line-clamp-1 ${benar ? 'font-bold text-emerald-800' : ''}`}>
+                          {k}. {t}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end mt-3 pt-3 border-t border-slate-100">
+                <button onClick={() => handleStartEdit(item)} className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-sm rounded-lg flex items-center gap-1.5 min-h-10">
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit</span>
+                </button>
+                <button onClick={() => handleDeleteQuestion(item.no)} className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-sm rounded-lg flex items-center gap-1.5 min-h-10">
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );

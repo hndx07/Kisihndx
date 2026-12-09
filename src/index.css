@@ -1,10 +1,103 @@
 @import "tailwindcss";
 
+/* ===== Palet RUtusdev =====
+   obsidian #080B14 · panel #10141F · biru #0369A1 · sky #38BDF8 · kertas #fcfbfa · pasir #f4f1ee · garis #e5e0da */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-obsidian: #080B14;
+  --color-obsidian-panel: #10141F;
+  --color-sky: #38BDF8;
+  --color-paper: #fcfbfa;
+  --color-sand: #f4f1ee;
+  --color-line: #e5e0da;
+  --color-orange-rutus: #ff6a3d;
+
+  /* Abu-abu hangat ala RUtusdev (menggantikan slate bawaan) */
+  --color-slate-50: #fcfbfa;
+  --color-slate-100: #f4f1ee;
+  --color-slate-200: #e5e0da;
+  --color-slate-300: #cfc9c1;
+  --color-slate-400: #a39d95;
+  --color-slate-500: #6f6b66;
+  --color-slate-600: #57534e;
+  --color-slate-700: #3f3c38;
+  --color-slate-800: #232120;
+  --color-slate-900: #0d0d0e;
+  --color-slate-950: #080B14;
+
+  /* Biru RUtusdev */
+  --color-blue-50: #f0f9ff;
+  --color-blue-100: #e0f2fe;
+  --color-blue-200: #bae6fd;
+  --color-blue-300: #7dd3fc;
+  --color-blue-400: #38BDF8;
+  --color-blue-500: #0284C7;
+  --color-blue-600: #0369A1;
+  --color-blue-700: #075985;
+  --color-blue-800: #0c4a6e;
+  --color-blue-900: #082f49;
+  --color-blue-950: #06202f;
+
+  /* Indigo -> obsidian */
+  --color-indigo-50: #f4f1ee;
+  --color-indigo-100: #e5e0da;
+  --color-indigo-200: #cfc9c1;
+  --color-indigo-300: #a39d95;
+  --color-indigo-400: #4a5266;
+  --color-indigo-500: #2a3144;
+  --color-indigo-600: #10141F;
+  --color-indigo-700: #0c101a;
+  --color-indigo-800: #080B14;
+  --color-indigo-900: #080B14;
+  --color-indigo-950: #05070d;
+}
+
 @layer base {
+  /* Tailwind v4 membuat tombol berkursor panah; kembalikan ke tangan */
+  button:not(:disabled),
+  [role='button'],
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid #0369A1;
+    outline-offset: 2px;
+  }
+
+  html {
+    scroll-padding-top: 8rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Ukuran 16px di ponsel mencegah layar zoom sendiri saat mengetik */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    color: #0f172a;
-    background-color: #f8fafc;
+    font-family: var(--font-sans);
+    color: #0d0d0e;
+    background-color: #fcfbfa;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 

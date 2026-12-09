@@ -216,20 +216,21 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-4 bg-linear-to-r from-blue-700 via-indigo-700 to-sky-700 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-obsidian text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
-              <Upload className="w-5 h-5 text-amber-300" />
+              <Upload className="w-5 h-5 text-sky" />
             </div>
             <div>
-              <h3 className="font-bold text-base tracking-tight">Satu Upload Terintegrasi</h3>
-              <p className="text-xs text-sky-100">
-                Otomatis memperbarui Data Master, Soal, & Identitas di semua bilah
+              <h3 className="font-bold text-base tracking-tight">Impor & Ekspor Data</h3>
+              <p className="text-xs text-slate-400">
+                Satu file Excel mengisi Identitas, Data Master, dan Data Soal sekaligus
               </p>
             </div>
           </div>
           <button 
             onClick={onClose}
+            aria-label="Tutup"
             className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -237,7 +238,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
         </div>
 
         {/* Sub Navigation Tabs */}
-        <div className="px-6 pt-3 border-b border-slate-200 flex items-center gap-2 bg-slate-50 text-xs font-semibold">
+        <div className="px-3 sm:px-6 pt-3 border-b border-slate-200 grid grid-cols-3 gap-1 bg-slate-50 text-sm font-bold text-center">
           <button
             onClick={() => setActiveSubTab('upload')}
             className={`pb-2.5 px-3 border-b-2 transition-colors ${
@@ -246,7 +247,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            Upload File Excel / JSON
+            Impor File
           </button>
           <button
             onClick={() => setActiveSubTab('template')}
@@ -256,7 +257,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            Unduh Format & Template
+            Unduh
           </button>
           <button
             onClick={() => setActiveSubTab('paste')}
@@ -266,7 +267,7 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            Salin-Tempel (Copy-Paste)
+            Tempel
           </button>
         </div>
 
@@ -456,13 +457,13 @@ export const IntegratedUploadModal: React.FC<IntegratedUploadModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>Integrasi realtime: Perubahan langsung aktif di Kartu Soal & Kisi-Kisi</span>
+        <div className="px-4 sm:px-6 py-3 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Perubahan langsung dipakai di semua halaman</span>
           <button
             onClick={onClose}
             className="px-4 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg"
           >
-            Selesai / Tutup
+            Tutup
           </button>
         </div>
       </div>

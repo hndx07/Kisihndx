@@ -24,7 +24,7 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
   onAddGeneratedQuestion,
 }) => {
   const [activeTab, setActiveTab] = useState<'analytics' | 'ai-generator'>('analytics');
-  const [promptTopic, setPromptTopic] = useState('Opinion and Thoughts in Vocational Context');
+  const [promptTopic, setPromptTopic] = useState('');
   const [selectedDimension, setSelectedDimension] = useState<DeepLearningDimension>('Meaningful Learning');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<{
@@ -51,45 +51,16 @@ export const DeepLearningAnalyzerModal: React.FC<DeepLearningAnalyzerModalProps>
     setGeneratedResult(null);
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY || (window as any).GEMINI_API_KEY || '';
-      
+      if (!promptTopic.trim()) {
+        throw new Error('Isi dulu topik / materi soal yang ingin dibuat.');
+      }
+      const apiKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined) || '';
       if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-        // Fallback realistic generator if key is not configured
-        setTimeout(() => {
-          const sampleNo = soalList.length + 1;
-          setGeneratedResult({
-            soal: {
-              no: sampleNo,
-              kunci: 'B',
-              rumusanSoal: `Arga: "I noticed that many students in our vocational workshop often forget to wear protective safety glasses while operating the lathe machine. What should we do about this?"\nFarhan: "In my opinion, ... It directly reminds everyone before starting any machinery."\nWhat is the most suitable mindful response to complete the dialogue?`,
-              pilihanA: 'we should just ignore them since it is their personal choice',
-              pilihanB: 'we ought to install clear visual safety warning signs and assign a peer safety observer',
-              pilihanC: 'we should confiscate their lathe project immediately without warning',
-              pilihanD: 'we do not need to wear safety glasses if the machine runs slowly',
-              pilihanE: 'we should wait until an accident happens before taking action',
-              skor: 2,
-              pembahasan: 'Pendekatan Mindful & Meaningful Learning: Mengembangkan kesadaran keselamatan kerja (K3) di lingkungan SMK dengan solusi kolaboratif dan preventif.'
-            },
-            master: {
-              no: sampleNo,
-              elemen: 'Menyimak - Berbicara',
-              capaianPembelajaran: 'By the end of Phase F, students independently respond and express constructive opinions in workplace contexts.',
-              ipk: 'Menganalisis ungkapan memberi saran solutif dan berkesadaran (mindful safety practice) dalam situasi kerja kejuruan.',
-              materi: 'Suggestion and Offering in Vocational Workplace Context',
-              indikatorSoal: 'Disajikan deskripsi studi kasus keselamatan bengkel SMK, murid dapat menentukan usulan tindakan preventif yang paling bijak dan bertanggung jawab.',
-              bentukTes: 'Pilihan Ganda',
-              levelKognitif: 'L3 (HOTS)',
-              deepLearningDimension: selectedDimension,
-              tingkatKesukaran: 'HOTS / Sukar'
-            }
-          });
-          setIsGenerating(false);
-        }, 1200);
-        return;
+        throw new Error('Pembuat soal AI belum aktif. Tambahkan VITE_GEMINI_API_KEY di file .env, lalu jalankan ulang aplikasi.');
       }
 
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Buatkan 1 butir soal pilihan ganda bahasa Inggris Kurikulum Merdeka untuk murid SMK Kelas ${kelas} dengan pendekatan Deep Learning:
+      const prompt = `Buatkan 1 butir soal pilihan ganda mata pelajaran ${mataPelajaran} Kurikulum Merdeka untuk murid Kelas ${kelas} dengan pendekatan Deep Learning:
 Dimensi: ${selectedDimension}
 Topik/Materi: ${promptTopic}
 Format jawaban harus berupa JSON valid dengan struktur:
@@ -102,7 +73,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
   "pilihanE": "Opsi E",
   "kunci": "A|B|C|D|E",
   "pembahasan": "Keterangan mengapa soal ini mindful/meaningful/joyful",
-  "elemen": "Membaca - Memirsa atau Menyimak - Berbicara atau Menulis - Mempresentasikan",
+  "elemen": "Elemen / aspek mata pelajaran yang sesuai",
   "ipk": "Indikator ketercapaian tujuan",
   "materi": "Materi pokok",
   "indikatorSoal": "Indikator butir soal",
@@ -137,7 +108,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
         },
         master: {
           no: sampleNo,
-          elemen: parsed.elemen || 'Menyimak - Berbicara',
+          elemen: parsed.elemen || masterList[0]?.elemen || '',
           capaianPembelajaran: masterList[0]?.capaianPembelajaran || '',
           ipk: parsed.ipk || '',
           materi: parsed.materi || promptTopic,
@@ -170,15 +141,15 @@ Format jawaban harus berupa JSON valid dengan struktur:
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="px-6 py-4 bg-linear-to-r from-indigo-900 via-blue-900 to-slate-900 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-obsidian text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
-              <Sparkles className="w-5 h-5 text-amber-300" />
+              <Sparkles className="w-5 h-5 text-sky" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-base tracking-tight">Pusat Analisis & Asisten Deep Learning</h3>
-                <span className="text-[10px] bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-full">
+                <span className="text-[10px] bg-sky text-obsidian font-black px-2 py-0.5 rounded-full">
                   Kemendikdasmen
                 </span>
               </div>
@@ -189,6 +160,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
           </div>
           <button 
             onClick={onClose}
+            aria-label="Tutup"
             className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -332,7 +304,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                     <Sparkles className="w-4 h-4 text-amber-500" />
                     <span>Generator Soal Deep Learning Berbasis AI (Gemini)</span>
                   </h4>
-                  <span className="text-[11px] text-indigo-700 font-medium">SMK Kelas {kelas}</span>
+                  <span className="text-[11px] text-indigo-700 font-medium">Kelas {kelas}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -373,7 +345,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 text-amber-300" />
+                      <Sparkles className="w-4 h-4 text-sky" />
                       <span>Generate Butir Soal Deep Learning Baru</span>
                     </>
                   )}
@@ -429,7 +401,7 @@ Format jawaban harus berupa JSON valid dengan struktur:
                   <div className="pt-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-700">Kunci:</span>
-                      <span className="w-6 h-6 rounded bg-amber-400 font-black text-amber-950 flex items-center justify-center">
+                      <span className="w-6 h-6 rounded bg-sky font-black text-obsidian flex items-center justify-center">
                         {generatedResult.soal.kunci}
                       </span>
                     </div>
